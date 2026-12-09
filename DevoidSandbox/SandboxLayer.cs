@@ -10,9 +10,8 @@ namespace DevoidSandbox
 
         public override void OnAttach()
         {
-            DevoidLog.Info(LogCategory.External, "Sandbox layer added.");
-
-            DevoidLog.Info(LogCategory.External, "Creating sandbox scene.");
+            DevoidLog.Debug("Sandbox layer added.");
+            DevoidLog.Debug("Creating sandbox scene.");
 
 
             Scene scene = Engine.Instance.SceneTree.LoadScene(new Scene(Engine.Instance.SceneTree));

@@ -4,6 +4,7 @@
 #define DISPLAY_DEBUG_INFO
 
 using DevoidEngine.Imgui;
+using DevoidEngine.Logging;
 using DevoidEngine.Rendering;
 using DevoidEngine.Util;
 using DevoidGPU;
@@ -100,16 +101,19 @@ namespace DevoidEngine.Core
             _mainSurface.OnKeyDown += _layerManager.KeyDownLayers;
             _mainSurface.OnKeyUp += _layerManager.KeyUpLayers;
 
+            Engine.Profiler.Initialize();
+
+            DevoidLog.Info(LogCategory.Core, "If we're here, engine initialized successfully :)");
 
 #if DISPLAY_DEBUG_INFO
+            Console.WriteLine();
             Console.WriteLine("████  █████ █   █  ███  ███ ████ \t");
             Console.WriteLine($"█   █ █     █   █ █   █  █  █   █ \tDevoid Version: {Engine.Instance.EngineVersion}");
             Console.WriteLine($"█   █ ████  █   █ █   █  █  █   █ \tRenderer: NotImpl");
             Console.WriteLine($"█   █ █      █ █  █   █  █  █   █ \tRendering Backend: {specification.Api}");
             Console.WriteLine("████  █████   █    ███  ███ ████ \t");
+            Console.WriteLine();
 #endif
-
-            Engine.Profiler.Initialize();
 
         }
 

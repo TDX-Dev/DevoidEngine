@@ -69,7 +69,6 @@ namespace DevoidEngine.Rendering
 
         public void SetupFrame(uint frameCount)
         {
-
         }
 
         public void EndFrame()

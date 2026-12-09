@@ -28,6 +28,7 @@ namespace DevoidEngine.Core
         public static Input InputSystem => Instance._inputSystem;
         public static Renderer Renderer => Instance._renderer;
         public static Cursor Cursor => Instance._cursor;
+        public static ResourceManager ResourceManager => Instance._resourceManager;
 #if DEBUG
         public static string BasePath => BuildInfo.EngineRoot;
 #else
@@ -53,6 +54,7 @@ namespace DevoidEngine.Core
         private readonly Profiler _profiler;
         private readonly IGraphicsDevice _graphicsDevice;
         private readonly Renderer _renderer;
+        private readonly ResourceManager _resourceManager;
         private readonly Cursor _cursor;
 
         private Input _inputSystem = null!;
@@ -72,6 +74,7 @@ namespace DevoidEngine.Core
             GraphicsDeviceInfo = _graphicsDevice.Info;
 
             _renderer = new Renderer();
+            _resourceManager = new ResourceManager();
             _cursor = new Cursor();
 
             ProjectSystem = new Project();

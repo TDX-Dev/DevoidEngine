@@ -5,7 +5,7 @@ using DevoidGPU;
 namespace DevoidEngine.Core
 {
     [DevoidClass]
-    public sealed class Mesh : IDisposable
+    public sealed class Mesh : Resource, IDisposable
     {
         public ResourceUsage Usage { get; }
 
