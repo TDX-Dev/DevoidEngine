@@ -1,5 +1,4 @@
 ﻿using DevoidEngine.Nodes;
-using DevoidEngine.Rendering;
 using DevoidEngine.Util;
 
 namespace DevoidEngine.Core
@@ -25,7 +24,6 @@ namespace DevoidEngine.Core
 
         public SparseListSet<Node> nodes;
         public Node Root;
-        public RenderWorld RenderWorld;
 
         private readonly SceneTree sceneTree;
 
@@ -34,7 +32,6 @@ namespace DevoidEngine.Core
 
         public Scene(SceneTree tree)
         {
-            RenderWorld = new RenderWorld();
 
             nodes = new();
             sceneTree = tree;

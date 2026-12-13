@@ -197,7 +197,10 @@ namespace DevoidEngine.Core
                 Engine.Profiler.Cpu.EndScope();
 
                 if (_mainSurface.SkipRefresh)
+                {
                     Thread.Sleep(16);
+                    Console.WriteLine("Window on low prio mode");
+                }
             }
 
             // Application loop terminated.

@@ -1,4 +1,5 @@
-﻿using DevoidEngine.Util;
+﻿using DevoidEngine.Core;
+using DevoidEngine.Util;
 using DevoidGPU;
 
 namespace DevoidEngine.Rendering.RGraph
@@ -27,6 +28,11 @@ namespace DevoidEngine.Rendering.RGraph
         public void AddTextureDependency(RID handle, RGResourceAccessType accessType)
         {
             graph.AddTextureDependency(handle, RenderPassIndexCurrent, accessType);
+        }
+
+        public Texture GetTexture(RID val)
+        {
+            return graph.GetTexture(val);
         }
     }
 }

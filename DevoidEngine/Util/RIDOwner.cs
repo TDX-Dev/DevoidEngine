@@ -125,5 +125,16 @@ namespace DevoidEngine.Util
         {
             return CollectionsMarshal.AsSpan(_entries);
         }
+
+        public IEnumerable<RID> GetOwnedRIDs()
+        {
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                Slot<T> entry = _entries[i];
+
+                if (entry.Occupied)
+                    yield return new RID(i, entry.Generation);
+            }
+        }
     }
 }

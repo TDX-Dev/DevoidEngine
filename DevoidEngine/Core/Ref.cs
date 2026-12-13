@@ -4,12 +4,11 @@
     {
         private T? _value;
 
-        public T Value => _value ?? throw new ObjectDisposedException(nameof(Ref<T>));
+        public T Value => _value ?? throw new ObjectDisposedException(nameof(Ref<>));
 
         public Ref(T value)
         {
-            if (!value.Reference())
-                throw new ObjectDisposedException(nameof(value));
+            ObjectDisposedException.ThrowIf(!value.Reference(), nameof(value));
 
             _value = value;
         }
@@ -23,8 +22,7 @@
         {
             T? value = Interlocked.Exchange(ref _value, null);
 
-            if (value != null)
-                value.Unreference();
+            value?.Unreference();
 
             GC.SuppressFinalize(this);
         }

@@ -8,17 +8,19 @@ struct PSInput
 
 #include "./Common/RenderConstants.hlsl"
 
+#define UI_MATERIAL_RECT 0
+#define UI_MATERIAL_SDF_TEXT 1
+
 cbuffer MATERIAL : register(b5)
 {
     float4 COLOR;
-    float4 CORNER_RADIUS; // TL TR BR BL
-    float2 RECT_SIZE;
-
-    float BORDER_THICKNESS;
     float4 BORDER_COLOR;
-
-    int useTexture;
-    int _pad;
+    float4 CORNER_RADIUS;
+    float2 RECT_SIZE;
+    float BORDER_THICKNESS;
+    int SDF_PIXEL_RANGE;
+    int MATERIAL_TYPE;
+    int USE_TEXTURE;
 };
 
 Texture2D MAT_Texture : register(t0);
@@ -31,12 +33,11 @@ float sdRoundRect(float2 p, float2 halfSize, float r)
     return length(max(q, 0)) + min(max(q.x, q.y), 0) - r;
 }
 
-
-float4 PSMain(PSInput input) : SV_TARGET
+float4 RenderRect(PSInput input)
 {
     float4 fillColor;
 
-    if (useTexture)
+    if (USE_TEXTURE)
         fillColor = MAT_Texture.Sample(MAT_TextureSampler, input.UV0);
     else
         fillColor = COLOR;
@@ -63,8 +64,16 @@ float4 PSMain(PSInput input) : SV_TARGET
     {
         float dist = sdRoundRect(p, halfSize, radius);
 
+        if (radius <= 0.0001)
+        {
+            if (abs(p.x) > halfSize.x || abs(p.y) > halfSize.y)
+                discard;
+
+            return fillColor;
+        }
+
         float aa = fwidth(dist);
-        float alpha = smoothstep(aa, -aa, dist);
+        float alpha = 1.0 - smoothstep(-aa, aa, dist);
 
         fillColor.a *= alpha;
 
@@ -80,6 +89,7 @@ float4 PSMain(PSInput input) : SV_TARGET
     // INNER SHAPE
     float innerRadius = max(radius - BORDER_THICKNESS, 0);
     float distInner = sdRoundRect(p, halfSize - BORDER_THICKNESS, innerRadius);
+   
 
     float aa = fwidth(distOuter);
 
@@ -101,4 +111,32 @@ float4 PSMain(PSInput input) : SV_TARGET
         discard;
 
     return finalColor;
+}
+
+float4 RenderSDFText(PSInput input)
+{
+    float distance = MAT_Texture.Sample(MAT_TextureSampler, input.UV0).r;
+    float sdfRange = SDF_PIXEL_RANGE;
+
+    float2 uv_dx = ddx(input.UV0);
+    float2 uv_dy = ddy(input.UV0);
+
+    float pixel = max(length(uv_dx), length(uv_dy));
+
+    float smoothing = pixel * sdfRange;
+    
+    float alpha = smoothstep(0.5 - smoothing, 0.5 + smoothing, distance);
+
+    if (alpha <= 0.01)
+        discard;
+
+    return float4(COLOR.rgb, alpha * COLOR.a);
+}
+
+float4 PSMain(PSInput input) : SV_TARGET
+{
+    if (MATERIAL_TYPE == UI_MATERIAL_SDF_TEXT)
+        return RenderSDFText(input);
+
+    return RenderRect(input);
 }

@@ -19,14 +19,13 @@ struct PSInput
 cbuffer MATERIAL : register(b5)
 {
     float4 COLOR;
-    float4 CORNER_RADIUS; // TL TR BR BL
-    float2 RECT_SIZE;
-
-    float BORDER_THICKNESS;
     float4 BORDER_COLOR;
-
-    int useTexture;
-    int _pad;
+    float4 CORNER_RADIUS;
+    float2 RECT_SIZE;
+    float BORDER_THICKNESS;
+    int SDF_PIXEL_RANGE;
+    int MATERIAL_TYPE;
+    int USE_TEXTURE;
 };
 
 PSInput VSMain(VSInput input)

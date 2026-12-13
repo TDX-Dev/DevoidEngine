@@ -25,8 +25,8 @@ namespace DevoidEngine.Core
                     Usage = usage,
                     Bind = bind,
                     CpuAccess = usage.HasFlag(ResourceUsage.Dynamic)
-                        ? CpuAccess.Write
-                        : CpuAccess.None,
+                        ? CPUAccess.Write
+                        : CPUAccess.None,
                     InitialData = IntPtr.Zero,
                     Size = capacity * (uint)Unsafe.SizeOf<T>(),
                     Stride = Unsafe.SizeOf<T>()

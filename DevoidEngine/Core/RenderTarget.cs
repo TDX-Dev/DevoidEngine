@@ -1,5 +1,4 @@
 ﻿using DevoidGPU;
-using OpenTK.Graphics.OpenGL;
 
 namespace DevoidEngine.Core
 {
@@ -8,7 +7,7 @@ namespace DevoidEngine.Core
         public IReadOnlyList<Texture?> ColorTextures => _colorTextures;
         public Texture? DepthTexture { get; private set; }
 
-        public IFrameBuffer Gpu { get; }
+        public IFrameBuffer GPU { get; }
 
         public int Width
         {
@@ -39,7 +38,7 @@ namespace DevoidEngine.Core
             Texture? depthTexture = null
         )
         {
-            Gpu = gpu;
+            GPU = gpu;
 
             if (colorTextures.Length == 0)
                 throw new ArgumentException("RenderTarget requires at least one color texture.");
@@ -77,13 +76,13 @@ namespace DevoidEngine.Core
         public void SetColorAttachment(int slot, Texture texture, int mip = 0, int slice = 0)
         {
             _colorTextures[slot] = texture;
-            Gpu.SetColorAttachment(slot, texture.GPU, mip, slice);
+            GPU.SetColorAttachment(slot, texture.GPU, mip, slice);
         }
 
         public void SetDepthAttachment(Texture texture)
         {
             DepthTexture = texture;
-            Gpu.SetDepthAttachment(texture.GPU);
+            GPU.SetDepthAttachment(texture.GPU);
         }
     }
 }

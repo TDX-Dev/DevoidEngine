@@ -367,14 +367,14 @@ namespace DevoidGPU.DX11
                 _ => throw new ArgumentOutOfRangeException(nameof(usage))
             };
         }
-        public static CpuAccessFlags ToDxCpuAccess(CpuAccess access)
+        public static CpuAccessFlags ToDxCpuAccess(CPUAccess access)
         {
             CpuAccessFlags flags = CpuAccessFlags.None;
 
-            if (access.HasFlag(CpuAccess.Read))
+            if (access.HasFlag(CPUAccess.Read))
                 flags |= CpuAccessFlags.Read;
 
-            if (access.HasFlag(CpuAccess.Write))
+            if (access.HasFlag(CPUAccess.Write))
                 flags |= CpuAccessFlags.Write;
 
             return flags;

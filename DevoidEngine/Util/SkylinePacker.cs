@@ -1,5 +1,11 @@
 ﻿namespace DevoidEngine.Util
 {
+    internal struct SkylineNode
+    {
+        public int X;
+        public int Y;
+    }
+
     internal class SkylinePacker
     {
         private readonly List<SkylineNode> _nodes = [];

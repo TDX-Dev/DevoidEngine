@@ -28,7 +28,7 @@ namespace DevoidEngine.Nodes
         void CreateMeshResources()
         {
             if (Mesh != null && !meshInstance.IsValid)
-                meshInstance = Scene.RenderWorld.CreateMeshInstance(Mesh);
+                meshInstance = GetViewport().World3D.CreateMeshInstance(Mesh);
         }
     }
 }

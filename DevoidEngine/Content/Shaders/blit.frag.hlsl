@@ -8,11 +8,15 @@ struct PSInput
 };
 
 Texture2D ScreenTexture : register(t0);
-SamplerState ScreenTextureSampler : register(s0);
+SamplerState ScreenTextureSampler
+{
+    Filter = MIN_MAG_MIP_LINEAR;
+    AddressU = Clamp;
+    AddressV = Clamp;
+    AddressW = Clamp;
+};
 
 float4 PSMain(PSInput input) : SV_Target0
 {
-    
     return ScreenTexture.Sample(ScreenTextureSampler, input.UV);
-
 }

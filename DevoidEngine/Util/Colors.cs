@@ -9,6 +9,8 @@ namespace DevoidEngine.Util
         public static Vector4 Transparent => new(0, 0, 0, 0);
 
         public static Vector4 YellowishOrange => new(1, 0.627f, 0, 1);
-
+        public static Vector4 CharcoalBlue => new(0.14901f, 0.2745f, 0.3254f, 1f);
+        public static Vector4 SandyBrown => new(0.957f, 0.635f, 0.380f, 1f);
+        public static Vector4 OliveGreen => new(0.3765f, 0.4235f, 0.2196f, 1f);
     }
 }

@@ -5,7 +5,7 @@ using DevoidGPU;
 namespace DevoidEngine.Core
 {
     [DevoidClass]
-    public sealed class Mesh : Resource, IDisposable
+    public sealed class Mesh : Resource
     {
         public ResourceUsage Usage { get; }
 
@@ -63,7 +63,7 @@ namespace DevoidEngine.Core
                 surface.DrawInstanced(cmd, instanceCount);
         }
 
-        public void Dispose()
+        public override void Dispose()
         {
             foreach (MeshSurface surface in Surfaces)
                 surface.Dispose();

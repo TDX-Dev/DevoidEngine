@@ -1,0 +1,15 @@
+﻿using System.Numerics;
+
+namespace DevoidEngine.UI
+{
+    public class UICanvasItemEntry
+    {
+        public CanvasItem Item = null!;
+        public int ZIndex = 0;
+        public Vector4 Modulate = Vector4.One;
+        public bool Visibility = true;
+        public List<IUIDrawCommand> Commands = [];
+
+        public bool CommandsDirty = true;
+    }
+}

@@ -14,6 +14,8 @@ namespace DevoidEngine.Nodes
         public bool Active = true;
         public ulong CreationTick = 0;
 
+        public bool IsInsideTree { get; private set; }
+
 
 
 
@@ -40,18 +42,29 @@ namespace DevoidEngine.Nodes
         }
         public void TreeEntered()
         {
+            if (IsInsideTree)
+                return;
+
+            IsInsideTree = true;
             OnTreeEntered();
+
             for (int i = 0; i < Children.Count; i++)
                 Children[i].TreeEntered();
         }
+
         public void TreeExited()
         {
-            OnTreeExited();
+            if (!IsInsideTree)
+                return;
+
             for (int i = 0; i < Children.Count; i++)
                 Children[i].TreeExited();
+
+            OnTreeExited();
+            IsInsideTree = false;
         }
 
-        public bool IsInSceneTree() => Scene.IsInTree;
+        public bool IsInSceneTree() => Scene?.IsInTree ?? false;
         public Viewport GetViewport()
         {
             return GetAncestor<Viewport>() ?? (IsInSceneTree() ? Engine.Instance.SceneTree.RootViewport : throw new Exception($"'{this.GetType().Name}' Node not in scene tree"));
@@ -108,21 +121,25 @@ namespace DevoidEngine.Nodes
             if (Parent == node)
                 return;
 
-            // Prevent cycles.
             for (Node? current = node; current != null; current = current.Parent)
             {
                 if (current == this)
                     throw new InvalidOperationException("Cannot create a hierarchy cycle.");
             }
 
+            if (IsInsideTree)
+                TreeExited();
+
             Parent?.Children.Remove(this);
 
             Parent = node;
-
             Parent?.Children.Add(this);
 
             if (node != null)
                 Scene = node.Scene;
+
+            if (node?.IsInsideTree == true)
+                TreeEntered();
         }
 
         public T? GetAncestor<T>() where T : Node

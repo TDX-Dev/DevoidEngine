@@ -5,7 +5,7 @@ namespace DevoidEngine.Core
     public sealed class UniformBuffer : IDisposable
     {
         private readonly IUniformBuffer _gpuBuffer;
-        public IUniformBuffer Gpu => _gpuBuffer;
+        public IUniformBuffer GPU => _gpuBuffer;
 
         public UniformBuffer(
             IGraphicsDevice device,
@@ -17,7 +17,7 @@ namespace DevoidEngine.Core
             {
                 Usage = usage,
                 Bind = BufferBind.Uniform,
-                CpuAccess = CpuAccess.Write,
+                CpuAccess = CPUAccess.Write,
                 InitialData = IntPtr.Zero,
                 Size = size
             });
@@ -30,22 +30,22 @@ namespace DevoidEngine.Core
 
         public void Update<T>(T data) where T : struct
         {
-            Gpu.Update(data);
+            GPU.Update(data);
         }
 
         public void Update<T>(ReadOnlySpan<T> data) where T : unmanaged
         {
-            Gpu.Update<T>(data);
+            GPU.Update<T>(data);
         }
 
         public void Update(ReadOnlySpan<byte> data)
         {
-            Gpu.Update(data);
+            GPU.Update(data);
         }
 
         public void Dispose()
         {
-            Gpu.Dispose();
+            GPU.Dispose();
         }
     }
 }

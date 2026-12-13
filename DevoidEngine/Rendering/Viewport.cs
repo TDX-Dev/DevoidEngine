@@ -8,6 +8,10 @@ namespace DevoidEngine.Rendering
 {
     public class Viewport : Node, IDisposable
     {
+        public RenderWorld3D World3D;
+        public RenderWorld2D World2D;
+        public Viewport? ViewportParent;
+
         public bool CanRender { get; set; } = true;
         public Rect Bounds => _bounds;
         public int Width { get; private set; }
@@ -24,29 +28,54 @@ namespace DevoidEngine.Rendering
         private readonly List<Camera> _cameras = [];
         private Camera? _activeCamera;
 
+        protected override void OnTreeEntered()
+        {
+            base.OnTreeEntered();
+
+            Viewport? parentViewport = GetAncestor<Viewport>();
+            Engine.Instance.ViewportManager.SetViewportParent(this, parentViewport);
+        }
+
+        protected override void OnTreeExited()
+        {
+            Engine.Instance.ViewportManager.SetViewportParent(this, null);
+
+            base.OnTreeExited();
+        }
+
+        public override void SetParent(Node? node, bool keepWorldTransform = false)
+        {
+            base.SetParent(node, keepWorldTransform);
+            UpdateParentViewport();
+        }
+
+        internal void UpdateParentViewport()
+        {
+            Viewport? parentViewport = GetAncestor<Viewport>();
+            Engine.Instance.ViewportManager.SetViewportParent(this, parentViewport);
+        }
 
         public Viewport(int width = 1280, int height = 720)
         {
             Width = width;
             Height = height;
 
-            Engine.Instance.ViewportManager.RegisterViewport(this);
-            Engine.Renderer.RegisterViewport(this);
-
             _bounds = new Rect(Vector2.Zero, new Vector2(Width, Height));
 
             Width = Math.Max(1, Width);
             Height = Math.Max(1, Height);
 
+            World3D = new();
+            World2D = new();
+
             ReallocateTexture();
+
+            Engine.Instance.ViewportManager.RegisterViewport(this);
+            Engine.Renderer.RegisterViewport(this);
         }
         private void ReallocateTexture()
         {
-            if (OutputTexture != null)
-            {
-                OutputTexture.Dispose();
-                OutputTexture = null;
-            }
+            OutputTexture?.Dispose();
 
             OutputTexture = Texture.Create2D(
                 Width,
@@ -60,18 +89,22 @@ namespace DevoidEngine.Rendering
             width = Math.Max(1, width);
             height = Math.Max(1, height);
 
-            if (Width == width && Height == height)
-                return;
+            bool sizeChanged = Width != width || Height != height;
 
-            Width = width;
-            Height = height;
+            if (sizeChanged)
+            {
+                Width = width;
+                Height = height;
 
-            _bounds = new Rect(Vector2.Zero, new Vector2(Width, Height));
+                _bounds = new Rect(Vector2.Zero, new Vector2(Width, Height));
 
-            ReallocateTexture();
+                ReallocateTexture();
+                Engine.Renderer.ResizeViewport(this);
+            }
 
-            Engine.Renderer.ResizeViewport(this);
+            World2D.UpdateLayout(new Vector2(Width, Height), isResize: true);
         }
+
         public void Dispose()
         {
             Engine.Renderer.RemoveViewport(this);

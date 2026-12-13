@@ -1,0 +1,225 @@
+﻿using DevoidEngine.Core;
+using DevoidEngine.UI;
+using DevoidEngine.Util;
+using DevoidGPU;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace DevoidEngine.Rendering
+{
+    public class CanvasRenderer
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        struct UIMaterialData
+        {
+            public Vector4 Color;
+            public Vector4 BorderColor;
+            public Vector4 CornerRadius;
+            public Vector2 RectSize;
+            public float BorderThickness;
+            public int SDFPixelRange;
+            public int MaterialType;
+            public int UsesTexture;
+        }
+
+        public RIDOwner<UICanvasItemEntry> canvasEntries;
+        private readonly Ref<Mesh> QuadMesh;
+        private readonly Shader UIShader;
+        private readonly IPipeline UIPipeline;
+        private readonly UniformBuffer UIMaterialBuffer;
+        private readonly IDescriptorSet UIDescriptorSet;
+        private readonly Sampler UISampler;
+
+        private bool wasScissorSet = false;
+        public CanvasRenderer()
+        {
+            canvasEntries = new();
+            QuadMesh = new Ref<Mesh>(PrimitiveMeshes.GetQuad()); // this is stupid and defeats the whole purpose of having a ref class. borrow or register with a resource manager.
+
+            UIShader = new("UI Shader", Engine.GetEngineBaseResolvedPath("Content/Shaders/ui.vert.hlsl"), Engine.GetEngineBaseResolvedPath("Content/Shaders/ui.frag.hlsl"));
+
+            UIPipeline = Engine.GraphicsDevice.CreateGraphicsPipeline(new()
+            {
+                VertexShader = UIShader.GetActivePass().VS,
+                PixelShader = UIShader.GetActivePass().FS,
+                DepthStencil = new()
+                {
+                    DepthFunc = CompareFunc.Never,
+                    DepthTest = false,
+                    DepthWrite = false
+                },
+                VertexLayout = Vertex.VertexInfo,
+                Rasterizer = new()
+                {
+                    CullMode = CullMode.Back,
+                    EnableScissor = true,
+                    FillMode = FillMode.Solid
+                },
+                Topology = PrimitiveType.Triangles,
+                Blend = PipelineHelper.ParseBlend(BlendMode.AlphaBlend)
+            });
+
+            IDescriptorLayout UIDescriptorLayout = Engine.GraphicsDevice.CreateDescriptorLayout(
+                [
+                    new() {
+                        Binding = 5,
+                        Stages = ShaderStage.Vertex | ShaderStage.Fragment,
+                        Type = DescriptorType.UniformBuffer
+                    },
+                    new() {
+                        Binding = 0,
+                        Stages = ShaderStage.Fragment,
+                        Type = DescriptorType.Texture
+                    },
+                    new() {
+                        Binding = 0,
+                        Stages = ShaderStage.Fragment,
+                        Type = DescriptorType.Sampler
+                    }
+                ]
+            );
+
+            UIDescriptorSet = Engine.GraphicsDevice.CreateDescriptorSet(UIDescriptorLayout);
+
+            UIMaterialBuffer = UniformBuffer.Create(ResourceUsage.Dynamic, (uint)Unsafe.SizeOf<UIMaterialData>());
+            UIMaterialBuffer.Update(new UIMaterialData()
+            {
+                Color = Colors.YellowishOrange,
+                RectSize = new Vector2(10),
+                UsesTexture = 0
+            });
+
+
+            UISampler = Sampler.Default;
+
+            UIDescriptorSet.SetUniformBuffer(5, UIMaterialBuffer.GPU);
+            UIDescriptorSet.SetSampler(0, UISampler.GPU);
+        }
+
+        public RID RegisterCanvasItem(CanvasItem item)
+        {
+            UICanvasItemEntry entry = new()
+            {
+                Item = item
+            };
+            return canvasEntries.MakeRID(entry);
+        }
+
+        public void RenderViewport(ICommandList cmd, Viewport viewport)
+        {
+            viewport.World2D.UpdateLayout(new(viewport.Width, viewport.Height));
+            cmd.SetDescriptorSet(2, UIDescriptorSet);
+            cmd.SetScissor(0, 0, viewport.Width, viewport.Height);
+            UpdateCanvasItems(cmd, viewport);
+        }
+
+        public void UpdateCanvasItems(ICommandList cmd, Viewport viewport)
+        {
+            ReadOnlySpan<Slot<UICanvasItemEntry>> entries = canvasEntries.AsSpan();
+
+            for (int i = 0; i < entries.Length; i++)
+            {
+                ref readonly Slot<UICanvasItemEntry> slot = ref entries[i];
+
+                if (!slot.Occupied)
+                    continue;
+
+                UICanvasItemEntry entry = slot.Value;
+
+                if (entry.CommandsDirty)
+                {
+                    entry.Commands.Clear();
+                    entry.Item.Draw();
+                    entry.CommandsDirty = false;
+                }
+
+                if (!entry.Visibility)
+                    continue;
+
+                if (entry.Item.ClipRect.HasValue && entry.Item.ClipContents)
+                {
+                    Rect clip = entry.Item.ClipRect.Value;
+                    cmd.SetScissor((int)clip.Position.X, (int)clip.Position.Y, (int)(clip.Position.X + clip.Size.X), (int)(clip.Position.Y + clip.Size.Y));
+                    wasScissorSet = true;
+                }
+                else if (wasScissorSet)
+                {
+                    cmd.SetScissor(0, 0, viewport.Width, viewport.Height);
+                    wasScissorSet = false;
+                }
+
+                DrawCommands(cmd, entry);
+            }
+        }
+
+        void DrawCommands(ICommandList cmd, UICanvasItemEntry entry)
+        {
+            cmd.SetPipeline(UIPipeline);
+
+            List<IUIDrawCommand> commands = entry.Commands;
+
+            for (int j = 0; j < commands.Count; j++)
+            {
+
+                switch (commands[j])
+                {
+                    case DrawSolidRectCommand dCommand:
+                        {
+                            Matrix4x4 model = Matrix4x4.CreateScale(new Vector3(dCommand.Rect.Size, 1)) * Matrix4x4.CreateTranslation(new Vector3(dCommand.Rect.Position, 1));
+                            Engine.Renderer.UpdatePerObjectData(model);
+
+                            UIMaterialData matData = new()
+                            {
+                                Color = dCommand.Color,
+                                RectSize = dCommand.Rect.Size,
+                                MaterialType = 0,
+                                UsesTexture = 0
+                            };
+
+                            UIMaterialBuffer.Update(matData);
+                            QuadMesh.Value.Draw(cmd);
+                            break;
+                        }
+
+                    case DrawTextCommand dCommand:
+                        {
+                            Matrix4x4 model = Matrix4x4.CreateTranslation(new Vector3(dCommand.Rect.Position, 1));
+                            Engine.Renderer.UpdatePerObjectData(model);
+
+                            UIMaterialData matData = new()
+                            {
+                                Color = dCommand.Color,
+                                RectSize = dCommand.Rect.Size,
+                                SDFPixelRange = dCommand.SDFPixelRange,
+                                MaterialType = 1,
+                                UsesTexture = 1
+                            };
+
+                            UIMaterialBuffer.Update(matData);
+
+                            UIDescriptorSet.SetTexture(0, dCommand.FontAtlas.GPU);
+                            cmd.SetDescriptorSet(2, UIDescriptorSet);
+
+                            // Bind dCommand.FontAtlas here using your texture descriptor API.
+                            dCommand.TextMesh.Draw(cmd);
+                            break;
+                        }
+                }
+            }
+        }
+
+        public void MarkItemDirty(RID id)
+        {
+            UICanvasItemEntry entry = canvasEntries.Get(id);
+            entry.Commands.Clear();
+            entry.CommandsDirty = true;
+        }
+
+        public void AddDrawCommand(RID id, IUIDrawCommand command)
+        {
+            UICanvasItemEntry entry = canvasEntries.Get(id);
+            entry.Commands.Add(command);
+        }
+    }
+}

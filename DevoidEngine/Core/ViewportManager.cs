@@ -56,6 +56,15 @@ namespace DevoidEngine.Core
             }
         }
 
+        public void SetViewportParent(Viewport viewport, Viewport? parent)
+        {
+            if (viewport.ViewportParent == parent)
+                return;
+
+            viewport.ViewportParent = parent;
+            _isDirty = true;
+        }
+
         public bool Contains(Viewport viewport)
         {
             return _entries.Exists(e => e.Viewport == viewport);
@@ -64,9 +73,7 @@ namespace DevoidEngine.Core
         public List<Viewport> GetViewports()
         {
             if (_isDirty)
-            {
                 SortEntries();
-            }
 
             return _cachedSortedViewports;
         }
@@ -87,12 +94,65 @@ namespace DevoidEngine.Core
 
         private void SortEntries()
         {
-            _entries.Sort((a, b) => a.Priority.CompareTo(b.Priority));
-
             _cachedSortedViewports.Clear();
-            for (int i = 0; i < _entries.Count; i++)
+
+            var registered = new HashSet<Viewport>();
+            var inDegree = new Dictionary<Viewport, int>();
+            var dependents = new Dictionary<Viewport, List<Viewport>>();
+
+            foreach (ViewportEntry entry in _entries)
             {
-                _cachedSortedViewports.Add(_entries[i].Viewport);
+                registered.Add(entry.Viewport);
+                inDegree[entry.Viewport] = 0;
+                dependents[entry.Viewport] = [];
+            }
+
+            // Build dependencies: child viewport -> parent viewport.
+            foreach (ViewportEntry entry in _entries)
+            {
+                Viewport viewport = entry.Viewport;
+                Viewport? parent = viewport.ViewportParent;
+
+                if (parent == null || !registered.Contains(parent))
+                    continue;
+
+                dependents[viewport].Add(parent);
+                inDegree[parent]++;
+            }
+
+            var ready = new List<ViewportEntry>();
+
+            foreach (ViewportEntry entry in _entries)
+            {
+                if (inDegree[entry.Viewport] == 0)
+                    ready.Add(entry);
+            }
+
+            while (ready.Count > 0)
+            {
+                // Select the lowest priority among currently available Viewports.
+                ready.Sort((a, b) => a.Priority.CompareTo(b.Priority));
+
+                ViewportEntry current = ready[0];
+                ready.RemoveAt(0);
+
+                _cachedSortedViewports.Add(current.Viewport);
+
+                foreach (Viewport dependent in dependents[current.Viewport])
+                {
+                    inDegree[dependent]--;
+
+                    if (inDegree[dependent] == 0)
+                    {
+                        ViewportEntry entry = _entries.Find(e => e.Viewport == dependent)!;
+                        ready.Add(entry);
+                    }
+                }
+            }
+
+            if (_cachedSortedViewports.Count != _entries.Count)
+            {
+                throw new InvalidOperationException("Viewport dependency cycle detected. Check the ViewportParent hierarchy.");
             }
 
             _isDirty = false;

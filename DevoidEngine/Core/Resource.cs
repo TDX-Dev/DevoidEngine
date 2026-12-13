@@ -1,6 +1,6 @@
 ﻿namespace DevoidEngine.Core
 {
-    public class Resource
+    public abstract class Resource : RefCounted
     {
 
     }

@@ -6,7 +6,7 @@ namespace DevoidEngine.Core
     {
         private readonly ISampler _gpuSampler;
 
-        public ISampler Gpu => _gpuSampler;
+        public ISampler GPU => _gpuSampler;
         private static Sampler @default = Create(new SamplerDescription()
         {
             AddressU = WrapMode.Repeat,

@@ -3,6 +3,8 @@ using DevoidEngine.Logging;
 using DevoidEngine.Rendering.RGraph;
 using DevoidEngine.Rendering.RGraph.TestPasses;
 using DevoidGPU;
+using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace DevoidEngine.Rendering
 {
@@ -41,11 +43,19 @@ namespace DevoidEngine.Rendering
         public IRenderTechnique RenderTechniqueImpl = null!;
 
         public RenderAPI API = null!;
+        public CanvasRenderer CanvasRenderer = null!;
+
+        public IDescriptorSet PerCameraDescriptor = null!;
+        public IDescriptorSet PerObjectDescriptor = null!;
+
+        public UniformBuffer CameraInfoBuffer = null!;
+        public UniformBuffer ObjectInfoBuffer = null!;
 
         private readonly Stack<ViewportRect> _viewportStack = [];
         private readonly Stack<ScissorRect> _scissorStack = [];
         private ViewportRect _currentViewport;
         private ScissorRect _currentScissor;
+
 
         private readonly Dictionary<Viewport, RenderGraph> ViewportGraphs = [];
 
@@ -53,9 +63,40 @@ namespace DevoidEngine.Rendering
         {
             Technique = config.Technique;
             API = new();
+            CanvasRenderer = new();
+
+            IDescriptorLayout PerCameraDescriptorLayout = Engine.GraphicsDevice.CreateDescriptorLayout(
+                [
+                    new() {
+                        Binding = 0,
+                        Stages = ShaderStage.Vertex | ShaderStage.Fragment,
+                        Type = DescriptorType.UniformBuffer
+                    }
+                ]
+            );
+
+            IDescriptorLayout PerObjectDescriptorLayout = Engine.GraphicsDevice.CreateDescriptorLayout(
+                [
+                    new() {
+                        Binding = 1,
+                        Stages = ShaderStage.Vertex | ShaderStage.Fragment,
+                        Type = DescriptorType.UniformBuffer
+                    }
+                ]
+            );
+
+            PerCameraDescriptor = Engine.GraphicsDevice.CreateDescriptorSet(PerCameraDescriptorLayout);
+            PerObjectDescriptor = Engine.GraphicsDevice.CreateDescriptorSet(PerObjectDescriptorLayout);
+
+            CameraInfoBuffer = UniformBuffer.Create(ResourceUsage.Dynamic, (uint)Unsafe.SizeOf<CameraData>());
+            ObjectInfoBuffer = UniformBuffer.Create(ResourceUsage.Dynamic, (uint)Unsafe.SizeOf<MeshRenderData>());
+
+
+            PerCameraDescriptor.SetUniformBuffer(0, CameraInfoBuffer.GPU);
+            PerObjectDescriptor.SetUniformBuffer(1, ObjectInfoBuffer.GPU);
         }
 
-        public void SetupGraphPasses(RenderGraph graph)
+        public void SetupTestGraphPasses(RenderGraph graph)
         {
             graph.AddPass(new TestDebugPreviewPass());
             graph.AddPass(new TestShadowMapPass());
@@ -67,19 +108,37 @@ namespace DevoidEngine.Rendering
             graph.RegisterPersistentResource("Backbuffer", Texture.Default);
         }
 
+        public void SetupGraphPasses(RenderGraph graph, Viewport viewport)
+        {
+            graph.AddPass(new UIRenderPass());
+            graph.RegisterPersistentResource("FinalOutput", viewport.OutputTexture!);
+        }
+
         public void SetupFrame(uint frameCount)
         {
+            //Console.WriteLine("Setting up frame");
         }
 
         public void EndFrame()
         {
-
+            //Console.WriteLine("Frame over");
         }
 
         public void RenderViewport(ICommandList cmd, Viewport viewport)
         {
+            PushViewport(cmd, new()
+            {
+                X = 0, Y = 0,
+                Width = viewport.Width, Height = viewport.Height
+            });
+
+            cmd.SetDescriptorSet(0, PerCameraDescriptor);
+            cmd.SetDescriptorSet(1, PerObjectDescriptor);
+
             RenderGraph graph = ViewportGraphs[viewport];
             graph.Execute(cmd, viewport);
+
+            PopViewport(cmd);
         }
 
         public void RegisterViewport(Viewport viewport)
@@ -92,7 +151,7 @@ namespace DevoidEngine.Rendering
             RenderGraph graph = new(new RenderResourceCache(Engine.GraphicsDevice));
             DevoidLog.Info(LogCategory.Rendering, $"New rendergraph created for viewport ID: {viewport.Id}");
 
-            SetupGraphPasses(graph);
+            SetupGraphPasses(graph, viewport);
 
             graph.Compile(new()
             {
@@ -108,6 +167,16 @@ namespace DevoidEngine.Rendering
                 throw new InvalidOperationException("Viewport was not registered.");
             cache.Dispose();
             DevoidLog.Info(LogCategory.Rendering, $"Viewport ID: {viewport.Id} was resized, rebuilding rendergraph.");
+            RenderGraph graph = new(new RenderResourceCache(Engine.GraphicsDevice));
+            DevoidLog.Info(LogCategory.Rendering, $"New rendergraph created for viewport ID: {viewport.Id}");
+
+            SetupGraphPasses(graph, viewport);
+
+            graph.Compile(new()
+            {
+                Viewport = viewport
+            });
+            ViewportGraphs[viewport] = graph;
         }
 
         public void RemoveViewport(Viewport viewport)
@@ -130,6 +199,27 @@ namespace DevoidEngine.Rendering
 
             ViewportGraphs.Clear();
         }
+
+        public void UpdateCameraBuffer(CameraData data)
+        {
+            CameraInfoBuffer.Update(data);
+        }
+
+        public void UpdatePerObjectData(Matrix4x4 model, float uniqueIdentifier = -1)
+        {
+            Matrix4x4.Invert(model, out var ModelMatrixInv);
+
+            MeshRenderData meshRenderData = new()
+            {
+                ModelMatrix = model,
+                ModelMatrixInv = ModelMatrixInv,
+                UniqueIdentifier = uniqueIdentifier
+            };
+
+
+            ObjectInfoBuffer.Update(meshRenderData);
+        }
+
         #region RASTERIZERSTATE
         public void PushViewport(ICommandList cmd, ViewportRect viewport)
         {

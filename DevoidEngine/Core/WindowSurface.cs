@@ -1,5 +1,6 @@
 ﻿using DevoidEngine.InputSystem.InputDevices;
 using DevoidGPU;
+using OpenTK.Windowing.Common;
 
 namespace DevoidEngine.Core
 {
@@ -61,14 +62,15 @@ namespace DevoidEngine.Core
             OnTextInput?.Invoke(obj);
         }
 
-        private void Window_Minimized(OpenTK.Windowing.Common.MinimizedEventArgs obj)
+        private void Window_Minimized(MinimizedEventArgs obj)
         {
             _isMinimized = obj.IsMinimized;
         }
 
-        private void Window_Maximized(OpenTK.Windowing.Common.MaximizedEventArgs obj)
+        private void Window_Maximized(MaximizedEventArgs obj)
         {
-            _isMinimized = !obj.IsMaximized;
+            if (obj.IsMaximized)
+                _isMinimized = false;
         }
 
         private void Window_Resize(int width, int height)

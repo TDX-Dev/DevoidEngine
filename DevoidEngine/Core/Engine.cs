@@ -98,5 +98,10 @@ namespace DevoidEngine.Core
             instance.SceneTree = new SceneTree();
 
         }
+
+        public static string GetEngineBaseResolvedPath(string path)
+        {
+            return Path.Combine(BasePath, path);
+        }
     }
 }

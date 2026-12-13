@@ -57,10 +57,6 @@ namespace DevoidEngine.Core
         {
             return _shaderPasses.GetAt(_currentShaderPass).Value;
         }
-        public int GetOrCreateVariant(Dictionary<string, string> defines)
-        {
-            throw new NotImplementedException();
-        }
 
         public void Dispose()
         {

@@ -1,7 +1,7 @@
 ﻿namespace DevoidGPU
 {
     [Flags]
-    public enum CpuAccess
+    public enum CPUAccess
     {
         None = 0,
         Read = 1 << 0,

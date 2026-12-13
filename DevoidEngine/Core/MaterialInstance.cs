@@ -43,7 +43,7 @@ namespace DevoidEngine.Core
 
                 _instanceUniformBuffer = UniformBuffer.Create(ResourceUsage.Dynamic, (uint)BaseMaterial.Pass.BufferSize);
 
-                _descriptorSet.SetUniformBuffer((uint)BaseMaterial.Pass.BufferBindSlot, _instanceUniformBuffer.Gpu);
+                _descriptorSet.SetUniformBuffer((uint)BaseMaterial.Pass.BufferBindSlot, _instanceUniformBuffer.GPU);
             }
 
             foreach (var kv in BaseMaterial.Pass.GetTextureBindings())
@@ -53,7 +53,7 @@ namespace DevoidEngine.Core
 
             foreach (var kv in BaseMaterial.Pass.GetSamplerBindings())
             {
-                _descriptorSet.SetSampler((uint)kv.Value.BindSlot, BaseMaterial.Pass.GetSampler(kv.Key).Gpu);
+                _descriptorSet.SetSampler((uint)kv.Value.BindSlot, BaseMaterial.Pass.GetSampler(kv.Key).GPU);
             }
 
             _instanceUniformBuffer?.Update(_instanceBuffer);
@@ -113,7 +113,7 @@ namespace DevoidEngine.Core
 
             _samplerOverrides.Add(name, sampler);
             _overriddenSamplers.Add(name);
-            _descriptorSet.SetSampler((uint)textureBinding!.BindSlot, sampler.Gpu);
+            _descriptorSet.SetSampler((uint)textureBinding!.BindSlot, sampler.GPU);
         }
 
         public void Dispose()

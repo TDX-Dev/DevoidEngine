@@ -22,14 +22,8 @@ namespace DevoidEngine.Rendering
             FullscreenPipeline = Engine.GraphicsDevice.CreateGraphicsPipeline(new GraphicsPipelineDescription()
             {
                 VertexShader = FullscreenShader.GetActivePass().VS,
-                PixelShader = FullscreenShader.GetActivePass().VS,
-                Blend = new BlendStateDescription()
-                {
-                    BlendStates =
-                        [
-                            BlendState.FromBlendMode(BlendMode.AlphaBlend)
-                        ]
-                },
+                PixelShader = FullscreenShader.GetActivePass().FS,
+                Blend = PipelineHelper.ParseBlend(BlendMode.Opaque),
                 Rasterizer = new RasterizerState()
                 {
                     CullMode = CullMode.Back,
@@ -62,7 +56,7 @@ namespace DevoidEngine.Rendering
             cmd.SetPipeline(FullscreenPipeline);
             FullscreenDescriptor.SetTexture(0, texture.GPU);
 
-            cmd.SetDescriptorSet(0, FullscreenDescriptor);
+            cmd.SetDescriptorSet(3, FullscreenDescriptor);
             FullscreenMesh.Draw(cmd);
         }
 
@@ -72,7 +66,7 @@ namespace DevoidEngine.Rendering
 
             cmd.SetPipeline(FullscreenPipeline);
 
-            cmd.SetDescriptorSet(0, material.DescriptorSet);
+            cmd.SetDescriptorSet(4, material.DescriptorSet);
             FullscreenMesh.Draw(cmd);
         }
     }

@@ -1,8 +1,6 @@
 ﻿using SharpDX.Direct3D11;
 using SharpDX.Mathematics.Interop;
-using System.Diagnostics;
 using System.Numerics;
-using static System.Net.Mime.MediaTypeNames;
 using Buffer = SharpDX.Direct3D11.Buffer;
 
 
@@ -21,6 +19,7 @@ namespace DevoidGPU.DX11
         // binding cache;
         private Dx11Framebuffer? _currentFramebuffer;
         private (int, int, int, int) _currentViewport;
+        private (int, int, int, int) _currentScissor;
 
         private readonly DX11Texture?[] _boundPsSrVs = new DX11Texture?[MaxSrVs];
         private readonly DX11Texture?[] _boundVsSrVs = new DX11Texture?[MaxSrVs];
@@ -74,11 +73,10 @@ namespace DevoidGPU.DX11
 
         public void SetScissor(int left, int top, int right, int bottom)
         {
-            _deviceContext.Rasterizer.SetScissorRectangle(
-                left,
-                top,
-                right,
-                bottom);
+            if ((left, top, right, bottom) == _currentScissor)
+                return;
+            _deviceContext.Rasterizer.SetScissorRectangle(left, top, right, bottom);
+            _currentScissor = (left, top, right, bottom);
         }
 
         public void SetFramebuffer(IFrameBuffer? framebuffer)
@@ -732,8 +730,7 @@ namespace DevoidGPU.DX11
                 {
                     _boundRtVs[i] = null;
 
-                    if (_currentFramebuffer != null)
-                        _currentFramebuffer.RtVs[i] = null;
+                    _currentFramebuffer?.RtVs[i] = null;
 
                     updateOm = true;
                 }
@@ -745,8 +742,7 @@ namespace DevoidGPU.DX11
             {
                 _boundDsv = null;
 
-                if (_currentFramebuffer != null)
-                    _currentFramebuffer.Dsv = null;
+                _currentFramebuffer?.Dsv = null;
 
                 updateOm = true;
             }
@@ -787,6 +783,6 @@ namespace DevoidGPU.DX11
                 }
             }
         }
-    
+
     }
 }

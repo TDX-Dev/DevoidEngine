@@ -46,6 +46,15 @@ namespace DevoidEngine.Core
 
             // Material Pass is a left over abstraction from when the engine supported multiple material passes, just leaving it here since it may come in handy later.
         }
+
+        public Material(string name, Shader shader, PipelineStateDescriptor pipelineState)
+        {
+            Name = name;
+            Pass = new MaterialPass(shader, pipelineState);
+        }
+
+
+
         public IPipeline GetPipeline(VertexInfo vertexLayout, PrimitiveType primitiveType = PrimitiveType.Triangles)
         {
             PipelineKey key = new(vertexLayout, primitiveType);

@@ -1,0 +1,26 @@
+﻿using DevoidEngine.Core;
+using DevoidEngine.Util;
+using System.Numerics;
+
+namespace DevoidEngine.UI
+{
+    public interface IUIDrawCommand
+    {
+        public Rect Rect { get; set; }
+    }
+
+    public struct DrawSolidRectCommand : IUIDrawCommand
+    {
+        public Rect Rect { get; set; }
+        public Vector4 Color;
+    }
+
+    public struct DrawTextCommand : IUIDrawCommand
+    {
+        public Rect Rect { get; set; }
+        public Mesh TextMesh;
+        public Texture FontAtlas;
+        public Vector4 Color;
+        public int SDFPixelRange;
+    }
+}

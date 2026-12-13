@@ -101,7 +101,7 @@ namespace DevoidEngine.Util
 
             return depthStencilState;
         }
-        static BlendStateDescription ParseBlend(BlendMode? blend)
+        public static BlendStateDescription ParseBlend(BlendMode? blend)
         {
             BlendState state;
 

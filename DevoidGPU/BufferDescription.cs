@@ -8,7 +8,7 @@
         public BufferBind Bind;
         public ResourceUsage Usage;
 
-        public CpuAccess CpuAccess;
+        public CPUAccess CpuAccess;
 
         public IntPtr InitialData;
     }

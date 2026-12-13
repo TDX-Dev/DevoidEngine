@@ -590,7 +590,7 @@ namespace DevoidEngine.Imgui
             });
 
             _shaderConstantBuffer.Update(_imShaderData);
-            _guiDescriptor.SetUniformBuffer(0, _shaderConstantBuffer.Gpu);
+            _guiDescriptor.SetUniformBuffer(0, _shaderConstantBuffer.GPU);
 
             cmd.SetPipeline(_guiPipeline);
 
@@ -654,7 +654,7 @@ namespace DevoidEngine.Imgui
 
                     var texture = Engine.Instance.TextureManager.Get((ulong)pcmd.TextureId);
                     _guiDescriptor.SetTexture(0, texture.GPU);
-                    _guiDescriptor.SetSampler(0, _defaultSampler.Gpu);
+                    _guiDescriptor.SetSampler(0, _defaultSampler.GPU);
 
                     cmd.SetDescriptorSet(0, _guiDescriptor);
                     cmd.DrawIndexed((int)pcmd.ElemCount, (int)pcmd.IdxOffset, (int)pcmd.VtxOffset);

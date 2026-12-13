@@ -16,7 +16,7 @@
         public TextureUsage Usage;
         public TextureSampleDescription Samples;
 
-        public CpuAccess CpuAccess;
+        public CPUAccess CpuAccess;
         public ResourceUsage ResourceUsage;
 
         public readonly bool Equals(TextureDescription other)

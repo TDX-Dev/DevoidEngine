@@ -57,7 +57,49 @@ namespace DevoidEngine.Core
                 Samplers[sampler.Key] = Sampler.Default;
             }
         }
+        public MaterialPass(Shader shader, PipelineStateDescriptor pipelineState)
+        {
+            Shader = shader;
+            PipelineState = pipelineState;
+            UniformDefinitions = [];
 
+            Variables = [];
+            TextureBindings = [];
+            SamplerBindings = [];
+            Textures = [];
+            Samplers = [];
+
+            MaterialByteBuffer = [];
+
+            ShaderReflectionData reflectionData = shader.GetActivePass().ShaderReflectionData;
+
+            foreach (var resource in reflectionData.Resources)
+            {
+                switch (resource.Type)
+                {
+                    case ShaderResourceType.Texture2D:
+                    case ShaderResourceType.TextureCube:
+                    case ShaderResourceType.Texture2DArray:
+                    case ShaderResourceType.Texture3D:
+                    case ShaderResourceType.RwTexture2D:
+                    case ShaderResourceType.RwTexture2DArray:
+                    case ShaderResourceType.RwTexture3D:
+                        TextureBindings[resource.Name] = resource;
+                        Textures[resource.Name] = Texture.Default;
+                        break;
+
+                    case ShaderResourceType.Sampler:
+                        SamplerBindings[resource.Name] = resource;
+                        Samplers[resource.Name] = Sampler.Default;
+                        break;
+                }
+            }
+
+            if (TextureBindings.Count == 0 && SamplerBindings.Count == 0)
+            {
+                DevoidLog.Warning(LogCategory.Core, "Shader-only material has no texture or sampler bindings.");
+            }
+        }
         MaterialLayout? ParseAndBuildMaterialLayout(ShaderReflectionData reflectionData, Dictionary<string, UniformDefinitionDescriptor> uniforms)
         {
             MaterialLayout layout = new();

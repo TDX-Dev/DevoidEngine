@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace DevoidEngine.Rendering
 {
-    public class RenderWorld
+    public class RenderWorld3D
     {
         public Bvh? StaticBvh => _staticBvh;
 
@@ -18,7 +18,7 @@ namespace DevoidEngine.Rendering
         private Bvh? _staticBvh;
         private bool _staticBvhDirty = true;
 
-        public RenderWorld()
+        public RenderWorld3D()
         {
             _meshIdAllocator = new RIDOwner<RenderMeshData>();
 
