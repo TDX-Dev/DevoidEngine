@@ -50,7 +50,7 @@ namespace DevoidEngine.InputSystem.InputDevices
                         DeviceType = InputDeviceType.Mouse,
                         Control = (ushort)button,
                         Value = 1f,
-                        ControlType = ControlType.Bool
+                        ControlType = InputValueType.Bool
                     });
 
                     _previousButtons.Add(button);
@@ -63,7 +63,7 @@ namespace DevoidEngine.InputSystem.InputDevices
                         DeviceType = InputDeviceType.Mouse,
                         Control = (ushort)button,
                         Value = 0f,
-                        ControlType = ControlType.Bool
+                        ControlType = InputValueType.Bool
                     });
 
                     _previousButtons.Remove(button);

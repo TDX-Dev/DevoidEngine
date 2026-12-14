@@ -1,6 +1,6 @@
 ﻿namespace DevoidEngine.InputSystem
 {
-    public enum ControlType
+    public enum InputValueType
     {
         Float,
         Bool

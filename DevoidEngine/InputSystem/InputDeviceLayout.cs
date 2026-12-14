@@ -11,11 +11,4 @@
             ControlNames = [];
         }
     }
-
-    public enum ControlKind
-    {
-        Button,
-        Axis,
-        Delta
-    }
 }

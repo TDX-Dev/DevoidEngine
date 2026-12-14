@@ -70,35 +70,35 @@ namespace DevoidEngine.Nodes
         {
             return GetAncestor<Viewport>() ?? (IsInSceneTree() ? Engine.Instance.SceneTree.RootViewport : throw new Exception($"'{this.GetType().Name}' Node not in scene tree"));
         }
-        internal void PropagateInput(InputEvent e)
+        internal void PropagateInput(ref InputEvent e)
         {
             if (!Active || !IsInsideTree)
                 return;
 
-            OnInput(e);
+            OnInput(ref e);
 
             foreach (Node child in Children)
             {
                 if (e.Consumed)
                     return;
 
-                child.PropagateInput(e);
+                child.PropagateInput(ref e);
             }
         }
 
-        internal void PropagateUnhandledInput(InputEvent e)
+        internal void PropagateUnhandledInput(ref InputEvent e)
         {
             if (!Active || !IsInsideTree || e.Consumed)
                 return;
 
-            OnUnhandledInput(e);
+            OnUnhandledInput(ref e);
 
             foreach (Node child in Children)
             {
                 if (e.Consumed)
                     return;
 
-                child.PropagateUnhandledInput(e);
+                child.PropagateUnhandledInput(ref e);
             }
         }
         public void Destroy()
@@ -147,8 +147,8 @@ namespace DevoidEngine.Nodes
         protected virtual void OnTick(float dt) { }
         protected virtual void OnTickFixed(float dt) { }
         protected virtual void OnRender() { }
-        protected virtual void OnInput(InputEvent e) { }
-        protected virtual void OnUnhandledInput(InputEvent e) { }
+        protected virtual void OnInput(ref InputEvent e) { }
+        protected virtual void OnUnhandledInput(ref InputEvent e) { }
 
         public virtual void SetParent(Node? node, bool keepWorldTransform = false)
         {

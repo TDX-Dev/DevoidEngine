@@ -43,23 +43,22 @@ namespace DevoidEngine.InputSystem
 
         public void Update(SceneTree? tree = null)
         {
+            State.BeginFrame();
             Backend.UpdateInput();
+
             List<InputEvent> events = Backend.GetEvents();
 
             for (int i = 0; i < events.Count; i++)
             {
                 InputEvent e = events[i];
-                Router.Route(e, State);
-                tree?.Input(e);
+
+                State.Apply(e);
+
+                if (!Router.Route(ref e))
+                    tree?.Input(ref e);
             }
 
-            Router.Route(Backend.GetEvents(), State);
             Backend.ClearEvents();
-        }
-
-        public void EndFrame()
-        {
-            State.EndFrame();
         }
 
         public void TextInput(char input)

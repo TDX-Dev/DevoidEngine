@@ -16,14 +16,14 @@ namespace DevoidEngine.Core
             RootViewport = new Viewport();
         }
 
-        public void Input(InputEvent e)
+        public void Input(ref InputEvent e)
         {
             if (CurrentScene == null)
                 return;
 
             Console.WriteLine($"Input: {e.Value}");
 
-            CurrentScene.Root.PropagateInput(e);
+            CurrentScene.Root.PropagateInput(ref e);
         }
 
         public void UnhandledInput(InputEvent e)
@@ -31,7 +31,7 @@ namespace DevoidEngine.Core
             if (CurrentScene == null)
                 return;
 
-            CurrentScene.Root.PropagateUnhandledInput(e);
+            CurrentScene.Root.PropagateUnhandledInput(ref e);
         }
 
         public Scene LoadScene(Scene scene)

@@ -8,8 +8,8 @@
         public InputDeviceType DeviceType; // NOT DeviceId
         public ushort Control;
         public float Value;
-        public ControlType ControlType;
-
+        public InputValueType ControlType;
+        public ControlKind ControlKind;
         public char Character;
         public bool Consumed;
     }

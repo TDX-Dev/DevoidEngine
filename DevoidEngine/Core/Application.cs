@@ -168,7 +168,6 @@ namespace DevoidEngine.Core
                     ImguiRenderer.BeginFrame(_mainSurface, deltaTime);
                     UpdateCursor();
                     Render(cmd, _mainSurface);
-                    Engine.InputSystem.EndFrame();
 
                     cmd.End();
                     Engine.GraphicsDevice.Submit(cmd);
