@@ -128,7 +128,9 @@ namespace DevoidEngine.InputSystem.InputDevices
                     DeviceId = _deviceId,
                     DeviceType = InputDeviceType.Mouse,
                     Control = (ushort)MouseAxis.ScrollX,
-                    Value = scrollDelta.X
+                    Value = scrollDelta.X,
+                    EventType = InputEventType.Axis,
+                    ControlKind = ControlKind.Delta
                 });
             }
 
@@ -139,7 +141,9 @@ namespace DevoidEngine.InputSystem.InputDevices
                     DeviceId = _deviceId,
                     DeviceType = InputDeviceType.Mouse,
                     Control = (ushort)MouseAxis.ScrollY,
-                    Value = scrollDelta.Y
+                    Value = scrollDelta.Y,
+                    EventType = InputEventType.Axis,
+                    ControlKind = ControlKind.Delta
                 });
             }
         }

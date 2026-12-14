@@ -12,6 +12,8 @@ namespace DevoidEngine.UI
     {
         public virtual string TypeName => "UINode";
 
+        public UIMouseFilterMode MouseFilter { get; set; } = UIMouseFilterMode.Stop;
+
         public UITheme? Theme
         {
             get => theme;

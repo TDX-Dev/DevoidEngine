@@ -54,6 +54,7 @@ namespace DevoidEngine.Core
         {
             Console.WriteLine("Mouse scroll value: " + Engine.InputSystem.MouseScroll);
 
+
             RootViewport.Tick(dt);
             TickCount++;
         }
