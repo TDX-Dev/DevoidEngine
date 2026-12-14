@@ -1,15 +1,17 @@
 ﻿namespace DevoidEngine.InputSystem
 {
+    public readonly record struct InputControlId(InputDeviceType DeviceType, ControlKind Kind, ushort Control);
+
     public class InputState
     {
-        private readonly Dictionary<(InputDeviceType, ushort), float> _values = [];
-        private readonly Dictionary<(InputDeviceType, ushort), float> _deltas = [];
-        private readonly HashSet<(InputDeviceType, ushort)> _pressed = [];
-        private readonly HashSet<(InputDeviceType, ushort)> _released = [];
+        private readonly Dictionary<InputControlId, float> _values = [];
+        private readonly Dictionary<InputControlId, float> _deltas = [];
+        private readonly HashSet<InputControlId> _pressed = [];
+        private readonly HashSet<InputControlId> _released = [];
 
         public void Apply(InputEvent e)
         {
-            var key = (e.DeviceType, e.Control);
+            var key = new InputControlId(e.DeviceType, e.ControlKind, e.Control);
 
             if (e.ControlKind == ControlKind.Delta)
             {
@@ -17,7 +19,7 @@
                 return;
             }
 
-            float previous = Get(e.DeviceType, e.Control);
+            float previous = Get(e.DeviceType, e.Control, e.ControlKind);
 
             if (previous == 0f && e.Value != 0f)
                 _pressed.Add(key);
@@ -28,17 +30,20 @@
             _values[key] = e.Value;
         }
 
+        public float Get(InputDeviceType type, ushort control, ControlKind kind)
+            => _values.GetValueOrDefault(new InputControlId(type, kind, control));
+
         public float Get(InputDeviceType type, ushort control)
-            => _values.GetValueOrDefault((type, control));
+            => Get(type, control, ControlKind.Axis);
 
         public float GetDelta(InputDeviceType type, ushort control)
-            => _deltas.GetValueOrDefault((type, control));
+            => _deltas.GetValueOrDefault(new InputControlId(type, ControlKind.Delta, control));
 
         public bool GetDown(InputDeviceType type, ushort control)
-            => _pressed.Contains((type, control));
+            => _pressed.Contains(new InputControlId(type, ControlKind.Button, control));
 
         public bool GetUp(InputDeviceType type, ushort control)
-            => _released.Contains((type, control));
+            => _released.Contains(new InputControlId(type, ControlKind.Button, control));
 
         public void BeginFrame()
         {

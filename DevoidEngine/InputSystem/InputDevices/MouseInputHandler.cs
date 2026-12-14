@@ -33,6 +33,28 @@ namespace DevoidEngine.InputSystem.InputDevices
             _deviceId = backend.InputDeviceRegistry.RegisterDevice(layout);
 
             _previousScroll = _state.Scroll;
+
+            //backend.Emit(new InputEvent
+            //{
+            //    DeviceId = _deviceId,
+            //    DeviceType = InputDeviceType.Mouse,
+            //    Control = (ushort)MouseAxis.X,
+            //    Value = _previousPosition.X,
+            //    EventType = InputEventType.Axis,
+            //    ControlType = InputValueType.Float,
+            //    ControlKind = ControlKind.Axis
+            //});
+
+            //backend.Emit(new InputEvent
+            //{
+            //    DeviceId = _deviceId,
+            //    DeviceType = InputDeviceType.Mouse,
+            //    Control = (ushort)MouseAxis.Y,
+            //    Value = _previousPosition.Y,
+            //    EventType = InputEventType.Axis,
+            //    ControlType = InputValueType.Float,
+            //    ControlKind = ControlKind.Axis
+            //});
         }
 
         public override void Update(InputBackend backend)
@@ -50,7 +72,9 @@ namespace DevoidEngine.InputSystem.InputDevices
                         DeviceType = InputDeviceType.Mouse,
                         Control = (ushort)button,
                         Value = 1f,
-                        ControlType = InputValueType.Bool
+                        EventType = InputEventType.Button,
+                        ControlType = InputValueType.Bool,
+                        ControlKind = ControlKind.Button
                     });
 
                     _previousButtons.Add(button);
@@ -63,7 +87,9 @@ namespace DevoidEngine.InputSystem.InputDevices
                         DeviceType = InputDeviceType.Mouse,
                         Control = (ushort)button,
                         Value = 0f,
-                        ControlType = InputValueType.Bool
+                        EventType = InputEventType.Button,
+                        ControlType = InputValueType.Bool,
+                        ControlKind = ControlKind.Button
                     });
 
                     _previousButtons.Remove(button);
@@ -80,7 +106,10 @@ namespace DevoidEngine.InputSystem.InputDevices
                     DeviceId = _deviceId,
                     DeviceType = InputDeviceType.Mouse,
                     Control = (ushort)MouseAxis.DeltaX,
-                    Value = delta.X
+                    Value = delta.X,
+                    EventType = InputEventType.Axis,
+                    ControlType = InputValueType.Float,
+                    ControlKind = ControlKind.Delta
                 });
             }
 
@@ -91,7 +120,10 @@ namespace DevoidEngine.InputSystem.InputDevices
                     DeviceId = _deviceId,
                     DeviceType = InputDeviceType.Mouse,
                     Control = (ushort)MouseAxis.DeltaY,
-                    Value = delta.Y
+                    Value = delta.Y,
+                    EventType = InputEventType.Axis,
+                    ControlType = InputValueType.Float,
+                    ControlKind = ControlKind.Delta
                 });
             }
 
@@ -102,7 +134,10 @@ namespace DevoidEngine.InputSystem.InputDevices
                     DeviceId = _deviceId,
                     DeviceType = InputDeviceType.Mouse,
                     Control = (ushort)MouseAxis.X,
-                    Value = currentPos.X
+                    Value = currentPos.X,
+                    EventType = InputEventType.Axis,
+                    ControlType = InputValueType.Float,
+                    ControlKind = ControlKind.Axis
                 });
             }
 
@@ -113,7 +148,10 @@ namespace DevoidEngine.InputSystem.InputDevices
                     DeviceId = _deviceId,
                     DeviceType = InputDeviceType.Mouse,
                     Control = (ushort)MouseAxis.Y,
-                    Value = currentPos.Y
+                    Value = currentPos.Y,
+                    EventType = InputEventType.Axis,
+                    ControlType = InputValueType.Float,
+                    ControlKind = ControlKind.Axis
                 });
             }
 
@@ -130,6 +168,7 @@ namespace DevoidEngine.InputSystem.InputDevices
                     Control = (ushort)MouseAxis.ScrollX,
                     Value = scrollDelta.X,
                     EventType = InputEventType.Axis,
+                    ControlType = InputValueType.Float,
                     ControlKind = ControlKind.Delta
                 });
             }
@@ -143,6 +182,7 @@ namespace DevoidEngine.InputSystem.InputDevices
                     Control = (ushort)MouseAxis.ScrollY,
                     Value = scrollDelta.Y,
                     EventType = InputEventType.Axis,
+                    ControlType = InputValueType.Float,
                     ControlKind = ControlKind.Delta
                 });
             }

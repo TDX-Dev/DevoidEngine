@@ -22,7 +22,10 @@ namespace DevoidEngine.UI
         {
             Engine.Renderer.CanvasRenderer.MarkItemDirty(id);
         }
-
+        public void SetRenderingTransform(Matrix4x4 transform)
+        {
+            Engine.Renderer.CanvasRenderer.UpdateTransform(id, transform);
+        }
         public virtual void Draw() { }
 
         public void DrawRect(Rect rect, Vector4 color)

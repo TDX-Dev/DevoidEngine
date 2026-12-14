@@ -1,4 +1,6 @@
 ﻿using DevoidEngine.Core;
+using DevoidEngine.InputSystem;
+using DevoidEngine.InputSystem.InputDevices;
 using DevoidEngine.Rendering;
 using DevoidEngine.UI.Text;
 using DevoidEngine.UI.ThemeSystem;
@@ -12,7 +14,7 @@ namespace DevoidEngine.UI
     {
         public virtual string TypeName => "UINode";
 
-        public UIMouseFilterMode MouseFilter { get; set; } = UIMouseFilterMode.Stop;
+        public UIMouseFilterMode MouseFilter { get; set; } = UIMouseFilterMode.Pass;
 
         public UITheme? Theme
         {
@@ -43,6 +45,139 @@ namespace DevoidEngine.UI
         public LayoutOptions Layout = new();
 
         public RootSizeMode RootMode = RootSizeMode.FillViewport;
+        #region RENDERING_TRANSFORMS
+
+        private Vector2 positionOffset;
+        public Vector2 PositionOffset
+        {
+            get => positionOffset;
+            set
+            {
+                if (positionOffset == value) return;
+                positionOffset = value;
+                UpdateTransform();
+            }
+        }
+
+        private Vector2 scale = Vector2.One;
+        public Vector2 Scale
+        {
+            get => scale;
+            set
+            {
+                if (scale == value) return;
+                scale = value;
+                UpdateTransform();
+            }
+        }
+
+        private float rotation;
+        public float Rotation
+        {
+            get => rotation;
+            set
+            {
+                if (rotation == value) return;
+                rotation = value;
+                UpdateTransform();
+            }
+        }
+
+        private Vector2 pivotOffset;
+        public Vector2 PivotOffset
+        {
+            get => pivotOffset;
+            set
+            {
+                if (pivotOffset == value) return;
+                pivotOffset = value;
+                UpdateTransform();
+            }
+        }
+
+        private Matrix4x4 localTransform = Matrix4x4.Identity;
+        private Matrix4x4 globalTransform = Matrix4x4.Identity;
+        private Matrix4x4 inverseGlobalTransform = Matrix4x4.Identity;
+        private bool globalTransformInvertible = true;
+        private bool transformDirty = true;
+
+        public Matrix4x4 LocalTransform
+        {
+            get
+            {
+                if (transformDirty)
+                    RecalculateTransform();
+
+                return localTransform;
+            }
+        }
+
+        public Matrix4x4 GlobalTransform
+        {
+            get
+            {
+                if (transformDirty)
+                    RecalculateTransform();
+
+                return globalTransform;
+            }
+        }
+
+        private void UpdateTransform()
+        {
+            transformDirty = true;
+            SetRenderingTransform(GlobalTransform);
+
+            foreach (UINode child in UIChildren)
+                child.MarkGlobalTransformDirty();
+        }
+
+        private void MarkGlobalTransformDirty()
+        {
+            transformDirty = true;
+            SetRenderingTransform(GlobalTransform);
+
+            foreach (UINode child in UIChildren)
+                child.MarkGlobalTransformDirty();
+        }
+
+        private void RecalculateTransform()
+        {
+            Vector2 pivot = Rect.Position + Rect.Size * PivotOffset;
+
+            localTransform =
+                Matrix4x4.CreateTranslation(-pivot.X, -pivot.Y, 0f) *
+                Matrix4x4.CreateScale(Scale.X, Scale.Y, 1f) *
+                Matrix4x4.CreateRotationZ(Rotation) *
+                Matrix4x4.CreateTranslation(pivot.X + PositionOffset.X, pivot.Y + PositionOffset.Y, 0f);
+
+            globalTransform = UIParent != null
+                ? localTransform * UIParent.GlobalTransform
+                : localTransform;
+
+            globalTransformInvertible = Matrix4x4.Invert(globalTransform, out inverseGlobalTransform);
+            transformDirty = false;
+        }
+
+        public bool ContainsPoint(Vector2 viewportPosition)
+        {
+            if (transformDirty)
+                RecalculateTransform();
+
+            if (!globalTransformInvertible)
+                return false;
+
+            Vector3 localPosition = Vector3.Transform(
+                new Vector3(viewportPosition, 0f),
+                inverseGlobalTransform
+            );
+
+            return RectContains(Rect, new Vector2(localPosition.X, localPosition.Y));
+        }
+
+        #endregion
+
+
         public Vector2? ExplicitSize = null;
 
         public Vector2 Offset;
@@ -52,7 +187,6 @@ namespace DevoidEngine.UI
         public Vector2 MaxSize = new(float.PositiveInfinity);
 
         public Rect Rect;
-        public Rect VisualRect;
 
         public SizeMode WidthMode = SizeMode.Stretch;
         public SizeMode HeightMode = SizeMode.Stretch;
@@ -82,6 +216,104 @@ namespace DevoidEngine.UI
         {
             return theme ?? UIParent?.GetTheme() ?? UIThemeDefaults.GetDefaultTheme();
         }
+
+        internal UIMouseDispatchResult DispatchMouseInput(ref InputEvent e, Vector2 mousePosition)
+        {
+            if (!Visible)
+                return UIMouseDispatchResult.Ignored;
+
+            for (int i = UIChildren.Count - 1; i >= 0; i--)
+            {
+                UIMouseDispatchResult result = UIChildren[i].DispatchMouseInput(ref e, mousePosition);
+
+                if (e.Consumed || result == UIMouseDispatchResult.Stopped)
+                    return UIMouseDispatchResult.Stopped;
+
+                if (result == UIMouseDispatchResult.Passed)
+                    break;
+            }
+
+            if (!ContainsPoint(mousePosition))
+                return UIMouseDispatchResult.Ignored;
+
+            if (MouseFilter == UIMouseFilterMode.Ignore)
+                return UIMouseDispatchResult.Ignored;
+
+            HandleMouseEvent(ref e);
+
+            if (e.Consumed)
+                return UIMouseDispatchResult.Stopped;
+
+            return MouseFilter == UIMouseFilterMode.Stop
+                ? UIMouseDispatchResult.Stopped
+                : UIMouseDispatchResult.Passed;
+        }
+
+        private void HandleMouseEvent(ref InputEvent e)
+        {
+
+            if (e.DeviceType != InputDeviceType.Mouse)
+                return;
+
+
+            switch (e.EventType)
+            {
+                case InputEventType.Button:
+                    {
+                        if (e.ControlType != InputValueType.Bool)
+                            return;
+
+
+                        if (e.Value != 0f)
+                        {
+                            OnMouseDownEvent(ref e);
+                            if (!e.Consumed)
+                                OnMouseDown?.Invoke();
+                        }
+                        else
+                        {
+                            OnMouseUpEvent(ref e);
+                            if (!e.Consumed)
+                                OnMouseUp?.Invoke();
+                        }
+
+                        break;
+                    }
+
+                case InputEventType.Axis:
+                    {
+                        if (e.ControlKind != ControlKind.Delta)
+                            return;
+
+                        if (e.Control == (ushort)MouseAxis.ScrollX ||
+                            e.Control == (ushort)MouseAxis.ScrollY)
+                        {
+                            OnMouseScrollEvent(ref e);
+
+                            if (!e.Consumed)
+                                OnMouseScroll?.Invoke(new Vector2(e.Value, 0));
+                        }
+
+                        break;
+                    }
+            }
+        }
+        public virtual void OnUIInput(ref InputEvent e) { }
+
+        public virtual void OnMouseDownEvent(ref InputEvent e) { }
+        public virtual void OnMouseUpEvent(ref InputEvent e) { }
+        public virtual void OnMouseEnterEvent(ref InputEvent e) { }
+        public virtual void OnMouseLeaveEvent(ref InputEvent e) { }
+        public virtual void OnMouseHeldEvent(ref InputEvent e) { }
+        public virtual void OnMouseScrollEvent(ref InputEvent e) { }
+        private static bool RectContains(Rect rect, Vector2 point)
+        {
+            return point.X >= rect.Position.X &&
+                   point.Y >= rect.Position.Y &&
+                   point.X < rect.Position.X + rect.Size.X &&
+                   point.Y < rect.Position.Y + rect.Size.Y;
+        }
+
 
         #region StyleOverridesAndGetters
         protected Vector4 GetStateColor(string property)

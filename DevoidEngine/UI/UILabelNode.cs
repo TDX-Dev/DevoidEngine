@@ -1,4 +1,4 @@
-﻿
+﻿using DevoidEngine.InputSystem;
 using DevoidEngine.UI.Text;
 using DevoidEngine.UI.ThemeSystem;
 using System.Numerics;
@@ -67,7 +67,10 @@ namespace DevoidEngine.UI
                 QueueCanvasItemRedraw();
             }
         }
-
+        public UILabelNode()
+        {
+            MouseFilter = UIMouseFilterMode.Stop;
+        }
         public override Vector2 MeasureCore(Vector2 availableSize)
         {
             Font? font = GetFont(StyleKeys.Font);
@@ -82,6 +85,30 @@ namespace DevoidEngine.UI
                 fontSize,
                 Overflow,
                 availableSize);
+        }
+
+        public override void OnMouseDownEvent(ref InputEvent e)
+        {
+            //Console.WriteLine($"LABEL MOUSE DOWN: {e.Control}");
+        }
+        public override void OnMouseUpEvent(ref InputEvent e)
+        {
+            //Console.WriteLine($"LABEL MOUSE UP: {e.Control}");
+        }
+
+        //public override void OnMouseScrollEvent(ref InputEvent e)
+        //{
+        //    PositionOffset = new(0, PositionOffset.Y + e.Value);
+        //}
+
+        public override void OnMouseEnterEvent(ref InputEvent e)
+        {
+            //Console.WriteLine("Mouse entered label");
+        }
+
+        public override void OnMouseLeaveEvent(ref InputEvent e)
+        {
+            //Console.WriteLine("Mouse left label");
         }
 
         public override void Draw()

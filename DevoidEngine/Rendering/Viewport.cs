@@ -1,4 +1,5 @@
 ﻿using DevoidEngine.Core;
+using DevoidEngine.InputSystem;
 using DevoidEngine.Nodes;
 using DevoidEngine.Util;
 using DevoidGPU;
@@ -72,6 +73,11 @@ namespace DevoidEngine.Rendering
 
             Engine.Instance.ViewportManager.RegisterViewport(this);
             Engine.Renderer.RegisterViewport(this);
+        }
+
+        public bool HandleInput(ref InputEvent e)
+        {
+            return World2D.HandleInput(ref e, Engine.InputSystem.MousePosition);
         }
         private void ReallocateTexture()
         {

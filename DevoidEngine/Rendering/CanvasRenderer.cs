@@ -105,7 +105,11 @@ namespace DevoidEngine.Rendering
             };
             return canvasEntries.MakeRID(entry);
         }
-
+        public void UpdateTransform(RID id, Matrix4x4 transform)
+        {
+            UICanvasItemEntry entry = canvasEntries.Get(id);
+            entry.Transform = transform;
+        }
         public void RenderViewport(ICommandList cmd, Viewport viewport)
         {
             viewport.World2D.UpdateLayout(new(viewport.Width, viewport.Height));
@@ -167,6 +171,7 @@ namespace DevoidEngine.Rendering
                     case DrawSolidRectCommand dCommand:
                         {
                             Matrix4x4 model = Matrix4x4.CreateScale(new Vector3(dCommand.Rect.Size, 1)) * Matrix4x4.CreateTranslation(new Vector3(dCommand.Rect.Position, 1));
+                            model *= entry.Transform;
                             Engine.Renderer.UpdatePerObjectData(model);
 
                             UIMaterialData matData = new()
@@ -188,6 +193,7 @@ namespace DevoidEngine.Rendering
                     case DrawTextCommand dCommand:
                         {
                             Matrix4x4 model = Matrix4x4.CreateTranslation(new Vector3(dCommand.Rect.Position, 1));
+                            model *= entry.Transform;
                             Engine.Renderer.UpdatePerObjectData(model);
 
                             UIMaterialData matData = new()
