@@ -1,6 +1,6 @@
 # Devoid Engine
 
-Devoid Engine is a custom-built game engine developed as a learning project to explore game engine architecture, rendering systems and general application architecture. It is written in C# with .NET 9.
+Devoid Engine is a custom-built game engine developed as a learning project to explore game engine architecture, rendering systems and general application architecture. It is written in C# with .NET 11.
 
 DevoidEngine uses its own RHI (DevoidGPU) to abstract any graphics backend calls, as such, there is no direct calls to any specific graphics backend in the engine project itself.
 
