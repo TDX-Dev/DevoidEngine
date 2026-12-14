@@ -109,6 +109,12 @@ namespace DevoidEngine.InputSystem
                     State.Get(InputDeviceType.Mouse, (ushort)MouseAxis.DeltaY));
             }
         }
+        public Vector2 MouseScroll
+        {
+            get => new(
+                State.GetDelta(InputDeviceType.Mouse, (ushort)MouseAxis.ScrollX),
+                State.GetDelta(InputDeviceType.Mouse, (ushort)MouseAxis.ScrollY));
+        }
 
         public bool GetMouseButton(MouseButton button)
         {

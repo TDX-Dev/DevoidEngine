@@ -21,7 +21,7 @@ namespace DevoidEngine.Core
             if (CurrentScene == null)
                 return;
 
-            Console.WriteLine($"Input: {e.Value}");
+            //Console.WriteLine($"Input: {e.Value}");
 
             CurrentScene.Root.PropagateInput(ref e);
         }
@@ -52,6 +52,8 @@ namespace DevoidEngine.Core
 
         public void Tick(float dt)
         {
+            Console.WriteLine("Mouse scroll value: " + Engine.InputSystem.MouseScroll);
+
             RootViewport.Tick(dt);
             TickCount++;
         }
