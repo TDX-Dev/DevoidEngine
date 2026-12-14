@@ -141,7 +141,7 @@ namespace DevoidEngine.Core
                 _mainSurface.Window.PumpEvents();
                 if (!_mainSurface.SkipRefresh)
                 {
-                    Engine.InputSystem.Update();
+                    Engine.InputSystem.Update(Engine.Instance.SceneTree);
                 }
 
                 _deltaTimeAccumulator += Math.Min(deltaTime, 0.25f);

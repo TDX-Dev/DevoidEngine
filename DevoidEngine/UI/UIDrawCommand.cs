@@ -13,6 +13,9 @@ namespace DevoidEngine.UI
     {
         public Rect Rect { get; set; }
         public Vector4 Color;
+        public Vector4 BorderColor;
+        public Vector4 CornerRadius;
+        public float BorderWidth;
     }
 
     public struct DrawTextCommand : IUIDrawCommand
@@ -23,4 +26,6 @@ namespace DevoidEngine.UI
         public Vector4 Color;
         public int SDFPixelRange;
     }
+
+
 }

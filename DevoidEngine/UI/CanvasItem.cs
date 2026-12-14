@@ -34,6 +34,17 @@ namespace DevoidEngine.UI
             });
         }
 
+        public void DrawBorderRect(Rect rect)
+        {
+            Engine.Renderer.CanvasRenderer.AddDrawCommand(id, new DrawSolidRectCommand()
+            {
+                Rect = rect,
+                Color = Colors.Transparent,
+                BorderWidth = 2,
+                BorderColor = Colors.White,
+            });
+        }
+
         public void DrawText(string text, Rect rect, Font font, float fontSize, Vector4 color, TextHorizontalAlignment horizontalAlignment, TextVerticalAlignment verticalAlignment, TextOverflow overflow)
         {
             TextLayoutResult layout = new();

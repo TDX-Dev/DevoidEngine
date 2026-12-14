@@ -17,7 +17,7 @@ namespace DevoidEngine.Rendering
             public Vector4 BorderColor;
             public Vector4 CornerRadius;
             public Vector2 RectSize;
-            public float BorderThickness;
+            public float BorderWidth;
             public int SDFPixelRange;
             public int MaterialType;
             public int UsesTexture;
@@ -173,6 +173,9 @@ namespace DevoidEngine.Rendering
                             {
                                 Color = dCommand.Color,
                                 RectSize = dCommand.Rect.Size,
+                                BorderColor = dCommand.BorderColor,
+                                BorderWidth = dCommand.BorderWidth,
+                                CornerRadius = dCommand.CornerRadius,
                                 MaterialType = 0,
                                 UsesTexture = 0
                             };

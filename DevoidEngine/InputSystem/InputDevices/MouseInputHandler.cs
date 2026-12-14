@@ -73,68 +73,75 @@ namespace DevoidEngine.InputSystem.InputDevices
             Vector2 currentPos = _state.Position;
             Vector2 delta = currentPos - _previousPosition;
 
-            // scale it down (VERY IMPORTANT)
-            //delta *= 0.002f;
-
-            backend.Emit(new InputEvent
+            if (delta.X != 0f)
             {
-                DeviceId = _deviceId,
-                DeviceType = InputDeviceType.Mouse,
-                Control = (ushort)MouseAxis.DeltaX,
-                Value = delta.X
-            });
+                backend.Emit(new InputEvent
+                {
+                    DeviceId = _deviceId,
+                    DeviceType = InputDeviceType.Mouse,
+                    Control = (ushort)MouseAxis.DeltaX,
+                    Value = delta.X
+                });
+            }
 
-            backend.Emit(new InputEvent
+            if (delta.Y != 0f)
             {
-                DeviceId = _deviceId,
-                DeviceType = InputDeviceType.Mouse,
-                Control = (ushort)MouseAxis.DeltaY,
-                Value = delta.Y
-            });
+                backend.Emit(new InputEvent
+                {
+                    DeviceId = _deviceId,
+                    DeviceType = InputDeviceType.Mouse,
+                    Control = (ushort)MouseAxis.DeltaY,
+                    Value = delta.Y
+                });
+            }
+
+            if (currentPos.X != _previousPosition.X)
+            {
+                backend.Emit(new InputEvent
+                {
+                    DeviceId = _deviceId,
+                    DeviceType = InputDeviceType.Mouse,
+                    Control = (ushort)MouseAxis.X,
+                    Value = currentPos.X
+                });
+            }
+
+            if (currentPos.Y != _previousPosition.Y)
+            {
+                backend.Emit(new InputEvent
+                {
+                    DeviceId = _deviceId,
+                    DeviceType = InputDeviceType.Mouse,
+                    Control = (ushort)MouseAxis.Y,
+                    Value = currentPos.Y
+                });
+            }
 
             _previousPosition = currentPos;
 
-            Vector2 pos = _state.Position;
-
-            backend.Emit(new InputEvent
-            {
-                DeviceId = _deviceId,
-                DeviceType = InputDeviceType.Mouse,
-                Control = (ushort)MouseAxis.X,
-                Value = pos.X
-            });
-
-            backend.Emit(new InputEvent
-            {
-                DeviceId = _deviceId,
-                DeviceType = InputDeviceType.Mouse,
-                Control = (ushort)MouseAxis.Y,
-                Value = pos.Y
-            });
-
-
-            _previousPosition = currentPos;
-
-            Vector2 scroll = _state.Scroll;
             Vector2 scrollDelta = _state.ScrollDelta;
 
-            backend.Emit(new InputEvent
+            if (scrollDelta.X != 0f)
             {
-                DeviceId = _deviceId,
-                DeviceType = InputDeviceType.Mouse,
-                Control = (ushort)MouseAxis.ScrollX,
-                Value = scrollDelta.X
-            });
+                backend.Emit(new InputEvent
+                {
+                    DeviceId = _deviceId,
+                    DeviceType = InputDeviceType.Mouse,
+                    Control = (ushort)MouseAxis.ScrollX,
+                    Value = scrollDelta.X
+                });
+            }
 
-            backend.Emit(new InputEvent
+            if (scrollDelta.Y != 0f)
             {
-                DeviceId = _deviceId,
-                DeviceType = InputDeviceType.Mouse,
-                Control = (ushort)MouseAxis.ScrollY,
-                Value = scrollDelta.Y
-            });
-
-            _previousScroll = scroll;
+                backend.Emit(new InputEvent
+                {
+                    DeviceId = _deviceId,
+                    DeviceType = InputDeviceType.Mouse,
+                    Control = (ushort)MouseAxis.ScrollY,
+                    Value = scrollDelta.Y
+                });
+            }
         }
     }
 }

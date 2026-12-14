@@ -1,4 +1,5 @@
-﻿using DevoidEngine.Rendering;
+﻿using DevoidEngine.InputSystem;
+using DevoidEngine.Rendering;
 
 namespace DevoidEngine.Core
 {
@@ -13,6 +14,24 @@ namespace DevoidEngine.Core
         public void Initialize()
         {
             RootViewport = new Viewport();
+        }
+
+        public void Input(InputEvent e)
+        {
+            if (CurrentScene == null)
+                return;
+
+            Console.WriteLine($"Input: {e.Value}");
+
+            CurrentScene.Root.PropagateInput(e);
+        }
+
+        public void UnhandledInput(InputEvent e)
+        {
+            if (CurrentScene == null)
+                return;
+
+            CurrentScene.Root.PropagateUnhandledInput(e);
         }
 
         public Scene LoadScene(Scene scene)

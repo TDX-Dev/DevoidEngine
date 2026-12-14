@@ -43,6 +43,7 @@
                 {
                     if (layer.Handle(ref e))
                     {
+                        e.Consumed = true;
                         consumed = true;
                         break;
                     }
@@ -56,6 +57,26 @@
 
                 state.Apply(e);
             }
+        }
+
+        public void Route(InputEvent e, InputState state)
+        {
+            bool consumed = false;
+
+            foreach (var layer in _layers)
+            {
+                if (layer.Handle(ref e))
+                {
+                    e.Consumed = true;
+                    consumed = true;
+                    break;
+                }
+            }
+
+            if (consumed)
+                state.Reset(e);
+
+            state.Apply(e);
         }
     }
 }

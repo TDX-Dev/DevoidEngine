@@ -94,7 +94,6 @@ namespace DevoidEngine.UI
                 return;
 
             ClipRect = Rect;
-            //DrawRect(Rect, Colors.SandyBrown);
             DrawText(Text, Rect, font, fontSize, fontColor, HorizontalAlignment, VerticalAlignment, Overflow);
         }
     }
