@@ -57,6 +57,7 @@ namespace DevoidEngine.Core
             if (specification.StartCentered)
                 CenterWindow();
             WindowUtil.EnableDarkMode(Handle);
+            WindowUtil.SetWindowCornerPreference(Handle, WindowUtil.DwmWindowCornerPreference.DoNotRound);
 
             this.Resize += Window_Resize;
             this.TextInput += Window_TextInput;

@@ -1,5 +1,6 @@
 ﻿
 using DevoidEngine.InputSystem;
+using DevoidEngine.InputSystem.InputDevices;
 using DevoidEngine.UI;
 using DevoidEngine.Util;
 using System.Numerics;
@@ -10,30 +11,53 @@ namespace DevoidEngine.Rendering
     {
         private readonly List<UINode> uiRoots = [];
         private UINode? hoveredNode;
+        private UINode? dragTarget;
+        private bool mousePressed;
 
         public bool HandleInput(ref InputEvent e, Vector2 mousePosition)
         {
             if (e.DeviceType != InputDeviceType.Mouse)
                 return false;
 
+            bool isMouseMotion =
+                e.EventType == InputEventType.Axis &&
+                e.ControlKind == ControlKind.Delta &&
+                e.Control != (ushort)MouseAxis.ScrollX &&
+                e.Control != (ushort)MouseAxis.ScrollY;
+
+            if (isMouseMotion && mousePressed && dragTarget != null)
+            {
+                dragTarget.DispatchMouseDrag(ref e, mousePosition);
+                return e.Consumed;
+            }
+
             UpdateHover(mousePosition, ref e);
 
             for (int i = uiRoots.Count - 1; i >= 0; i--)
             {
-                UINode root = uiRoots[i];
+                UIMouseDispatchResult result = uiRoots[i].DispatchMouseInput(ref e, mousePosition);
 
-                UIMouseDispatchResult result = root.DispatchMouseInput(ref e, mousePosition);
+                if (e.EventType == InputEventType.Button &&
+                    e.ControlType == InputValueType.Bool)
+                {
+                    if (e.Value != 0f && !mousePressed)
+                    {
+                        mousePressed = true;
+
+                        if (result != UIMouseDispatchResult.Ignored)
+                            dragTarget = FindHoveredNode(uiRoots[i], mousePosition);
+                    }
+                    else if (e.Value == 0f)
+                    {
+                        mousePressed = false;
+                        dragTarget = null;
+                    }
+                }
 
                 if (result == UIMouseDispatchResult.Stopped)
                 {
                     e.Consumed = true;
                     return true;
-                }
-
-                if (result == UIMouseDispatchResult.Passed)
-                {
-                    // The root received the event, but allow lower roots to receive it.
-                    continue;
                 }
             }
 

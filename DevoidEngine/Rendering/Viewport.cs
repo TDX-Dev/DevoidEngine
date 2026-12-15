@@ -17,6 +17,8 @@ namespace DevoidEngine.Rendering
         public Rect Bounds => _bounds;
         public int Width { get; private set; }
         public int Height { get; private set; }
+        public Vector2 MousePosition => Engine.InputSystem.MousePosition;
+
         // This will cause a problem where the viewport only targets the main camera, so having multiple cameras for splitscreen for example, will not work.
         public Camera? ActiveCamera => CameraOverride ?? _activeCamera; public Scene TargetScene { get; set; } = null!;
         public Camera? CameraOverride { get; set; }
@@ -77,7 +79,7 @@ namespace DevoidEngine.Rendering
 
         public bool HandleInput(ref InputEvent e)
         {
-            return World2D.HandleInput(ref e, Engine.InputSystem.MousePosition);
+            return World2D.HandleInput(ref e, MousePosition);
         }
         private void ReallocateTexture()
         {

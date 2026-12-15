@@ -11,7 +11,38 @@ namespace DevoidEngine.UI
         internal readonly RID id;
 
         public bool ClipContents { get; set; } = false;
-        public Rect? ClipRect = null;
+        public Rect? ClipRect
+        {
+            get
+            {
+                if (clipRect == null)
+                    return null;
+
+                if (parent?.ClipRect is Rect parentClip)
+                    return clipRect.Value.Intersection(parentClip);
+
+                return clipRect;
+            }
+            set => clipRect = value;
+        }
+
+
+        public bool Visible
+        {
+            get => visible && (parent?.Visible ?? true);
+            set
+            {
+                if (visible == value)
+                    return;
+
+                visible = value;
+                Engine.Renderer.CanvasRenderer.SetVisibility(id, value);
+            }
+        }
+
+        private bool visible = true;
+        private CanvasItem? parent;
+        private Rect? clipRect;
 
         public CanvasItem()
         {
@@ -21,6 +52,11 @@ namespace DevoidEngine.UI
         public void QueueCanvasItemRedraw()
         {
             Engine.Renderer.CanvasRenderer.MarkItemDirty(id);
+        }
+        public void SetCanvasItemParent(CanvasItem? parent)
+        {
+            Engine.Renderer.CanvasRenderer.SetParentCanvasItem(id, parent);
+            this.parent = parent;
         }
         public void SetRenderingTransform(Matrix4x4 transform)
         {
@@ -37,14 +73,14 @@ namespace DevoidEngine.UI
             });
         }
 
-        public void DrawBorderRect(Rect rect)
+        public void DrawBorderRect(Rect rect, Vector4? color = null)
         {
             Engine.Renderer.CanvasRenderer.AddDrawCommand(id, new DrawSolidRectCommand()
             {
                 Rect = rect,
                 Color = Colors.Transparent,
                 BorderWidth = 2,
-                BorderColor = Colors.White,
+                BorderColor = color ?? Colors.White,
             });
         }
 

@@ -110,6 +110,16 @@ namespace DevoidEngine.Rendering
             UICanvasItemEntry entry = canvasEntries.Get(id);
             entry.Transform = transform;
         }
+        public void SetParentCanvasItem(RID id, CanvasItem? parent)
+        {
+            UICanvasItemEntry entry = canvasEntries.Get(id);
+            entry.Parent = parent;
+        }
+        public void SetVisibility(RID id, bool visible)
+        {
+            UICanvasItemEntry entry = canvasEntries.Get(id);
+            entry.Visibility = visible;
+        }
         public void RenderViewport(ICommandList cmd, Viewport viewport)
         {
             viewport.World2D.UpdateLayout(new(viewport.Width, viewport.Height));
@@ -138,12 +148,16 @@ namespace DevoidEngine.Rendering
                     entry.CommandsDirty = false;
                 }
 
-                if (!entry.Visibility)
+                if (!entry.Item.Visible)
                     continue;
 
-                if (entry.Item.ClipRect.HasValue && entry.Item.ClipContents)
+
+                if (entry.Item.ClipRect.HasValue)
                 {
                     Rect clip = entry.Item.ClipRect.Value;
+
+
+
                     cmd.SetScissor((int)clip.Position.X, (int)clip.Position.Y, (int)(clip.Position.X + clip.Size.X), (int)(clip.Position.Y + clip.Size.Y));
                     wasScissorSet = true;
                 }

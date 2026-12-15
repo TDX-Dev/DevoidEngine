@@ -8,10 +8,10 @@ namespace DevoidEngine.Util
         public Vector2 Size;
 
         public Rect() { }
-        public Rect(Vector2 start, Vector2 end)
+        public Rect(Vector2 position, Vector2 size)
         {
-            Position = start;
-            Size = end;
+            Position = position;
+            Size = size;
         }
 
         public readonly bool Contains(Vector2 value)
@@ -25,6 +25,14 @@ namespace DevoidEngine.Util
             }
             return false;
 
+        }
+
+        public readonly Rect Intersection(Rect other)
+        {
+            Vector2 min = Vector2.Max(Position, other.Position);
+            Vector2 max = Vector2.Min(Position + Size, other.Position + other.Size);
+
+            return new Rect(min, Vector2.Max(Vector2.Zero, max - min));
         }
     }
 }

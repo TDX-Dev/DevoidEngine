@@ -6,8 +6,9 @@ namespace DevoidEngine.Util
     internal static partial class WindowUtil
     {
         private const int DwmwaUseImmersiveDarkMode = 20;
+        private const int DwmwaWindowCornerPreference = 33;
 
-        private enum PreferredAppMode
+        public enum PreferredAppMode
         {
             Default,
             AllowDark,
@@ -16,11 +17,27 @@ namespace DevoidEngine.Util
             Max
         }
 
+        public enum DwmWindowCornerPreference
+        {
+            Default = 0,
+            DoNotRound = 1,
+            Round = 2,
+            RoundSmall = 3
+        }
+
         [LibraryImport("dwmapi.dll", SetLastError = true)]
         private static partial int DwmSetWindowAttribute(
             IntPtr hwnd,
             int attr,
             [MarshalAs(UnmanagedType.Bool)] ref bool attrValue,
+            int attrSize
+        );
+
+        [LibraryImport("dwmapi.dll", SetLastError = true)]
+        private static partial int DwmSetWindowAttribute(
+            IntPtr hwnd,
+            int attr,
+            ref int attrValue,
             int attrSize
         );
 
@@ -80,6 +97,20 @@ namespace DevoidEngine.Util
                     setPreferredAppMode(PreferredAppMode.ForceDark);
                 }
             }
+        }
+        public static void SetWindowCornerPreference(IntPtr hwnd, DwmWindowCornerPreference preference)
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) != true)
+            {
+                Console.WriteLine("Engine not running on windows, skipping sharp corner config.");
+                return;
+            }
+
+            int value = (int)preference;
+            int hr = DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref value, sizeof(int));
+
+            if (hr < 0)
+                Console.WriteLine($"DwmSetWindowAttribute failed: 0x{hr:X}");
         }
         public static MouseCursor ConvertCursorShape(DevoidEngine.Core.CursorShape shape)
         {

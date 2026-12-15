@@ -40,8 +40,6 @@ namespace DevoidEngine.UI
             LayoutDirtyFlags.Measure |
             LayoutDirtyFlags.Arrange |
             LayoutDirtyFlags.Children;
-
-        public bool Visible = true;
         public LayoutOptions Layout = new();
 
         public RootSizeMode RootMode = RootSizeMode.FillViewport;
@@ -216,7 +214,38 @@ namespace DevoidEngine.UI
         {
             return theme ?? UIParent?.GetTheme() ?? UIThemeDefaults.GetDefaultTheme();
         }
+        protected void AddInternalUIChild(UINode child)
+        {
+            child.UIParent = this;
+            UIChildren.Add(child);
+            child.SetCanvasItemParent(this);
+            registeredWorld?.UINodeSetParent(child, this);
+        }
 
+        protected void RemoveInternalUIChild(UINode child)
+        {
+            if (!UIChildren.Remove(child))
+                return;
+            child.SetCanvasItemParent(null);
+            registeredWorld?.UINodeRemove(child);
+            child.UIParent = null;
+        }
+
+        public Vector2 GlobalMousePosition => UIParent?.GlobalMousePosition ?? GetViewport().MousePosition;
+
+        public Vector2 LocalMousePosition => GetLocalMousePosition(GlobalMousePosition);
+
+        public Vector2 GetLocalMousePosition(Vector2 viewportPosition)
+        {
+            if (transformDirty)
+                RecalculateTransform();
+
+            if (!globalTransformInvertible)
+                return Vector2.Zero;
+
+            Vector3 local = Vector3.Transform(new Vector3(viewportPosition, 0f), inverseGlobalTransform);
+            return new Vector2(local.X, local.Y);
+        }
         internal UIMouseDispatchResult DispatchMouseInput(ref InputEvent e, Vector2 mousePosition)
         {
             if (!Visible)
@@ -239,7 +268,7 @@ namespace DevoidEngine.UI
             if (MouseFilter == UIMouseFilterMode.Ignore)
                 return UIMouseDispatchResult.Ignored;
 
-            HandleMouseEvent(ref e);
+            HandleMouseEvent(ref e, mousePosition);
 
             if (e.Consumed)
                 return UIMouseDispatchResult.Stopped;
@@ -248,8 +277,25 @@ namespace DevoidEngine.UI
                 ? UIMouseDispatchResult.Stopped
                 : UIMouseDispatchResult.Passed;
         }
+        internal UIMouseDispatchResult DispatchMouseDrag(ref InputEvent e, Vector2 mousePosition)
+        {
+            for (UINode? node = this; node != null; node = node.UIParent)
+            {
+                if (!node.Visible)
+                    return UIMouseDispatchResult.Ignored;
 
-        private void HandleMouseEvent(ref InputEvent e)
+                if (node.MouseFilter == UIMouseFilterMode.Ignore)
+                    continue;
+
+                node.OnMouseDragEvent(ref e, mousePosition);
+
+                if (e.Consumed || node.MouseFilter == UIMouseFilterMode.Stop)
+                    return UIMouseDispatchResult.Stopped;
+            }
+
+            return UIMouseDispatchResult.Passed;
+        }
+        private void HandleMouseEvent(ref InputEvent e, Vector2 mousePosition)
         {
 
             if (e.DeviceType != InputDeviceType.Mouse)
@@ -266,7 +312,7 @@ namespace DevoidEngine.UI
 
                         if (e.Value != 0f)
                         {
-                            OnMouseDownEvent(ref e);
+                            OnMouseDownEvent(ref e, mousePosition);
                             if (!e.Consumed)
                                 OnMouseDown?.Invoke();
                         }
@@ -285,13 +331,15 @@ namespace DevoidEngine.UI
                         if (e.ControlKind != ControlKind.Delta)
                             return;
 
-                        if (e.Control == (ushort)MouseAxis.ScrollX ||
-                            e.Control == (ushort)MouseAxis.ScrollY)
+                        if (e.Control == (ushort)MouseAxis.ScrollX || e.Control == (ushort)MouseAxis.ScrollY)
                         {
                             OnMouseScrollEvent(ref e);
-
                             if (!e.Consumed)
                                 OnMouseScroll?.Invoke(new Vector2(e.Value, 0));
+                        }
+                        else
+                        {
+                            OnMouseMotionEvent(ref e, mousePosition);
                         }
 
                         break;
@@ -299,13 +347,14 @@ namespace DevoidEngine.UI
             }
         }
         public virtual void OnUIInput(ref InputEvent e) { }
-
-        public virtual void OnMouseDownEvent(ref InputEvent e) { }
+        public virtual void OnMouseMotionEvent(ref InputEvent e, Vector2 mousePosition) { }
+        public virtual void OnMouseDownEvent(ref InputEvent e, Vector2 mousePosition) { }
         public virtual void OnMouseUpEvent(ref InputEvent e) { }
         public virtual void OnMouseEnterEvent(ref InputEvent e) { }
         public virtual void OnMouseLeaveEvent(ref InputEvent e) { }
         public virtual void OnMouseHeldEvent(ref InputEvent e) { }
         public virtual void OnMouseScrollEvent(ref InputEvent e) { }
+        public virtual void OnMouseDragEvent(ref InputEvent e, Vector2 mousePosition) { }
         private static bool RectContains(Rect rect, Vector2 point)
         {
             return point.X >= rect.Position.X &&
@@ -443,6 +492,7 @@ namespace DevoidEngine.UI
             registeredWorld = GetViewport().World2D;
 
             UIParent = GetAncestor<UINode>();
+            SetCanvasItemParent(UIParent);
             UIParent?.UIChildren.Add(this);
 
             registeredWorld.UINodeSetParent(this, UIParent);
@@ -458,6 +508,7 @@ namespace DevoidEngine.UI
             UIParent?.UIChildren.Remove(this);
             UIParent?.MarkLayoutDirty(LayoutDirtyFlags.Measure | LayoutDirtyFlags.Arrange);
             UIParent = null;
+            SetCanvasItemParent(UIParent);
 
             base.OnTreeExited();
         }
