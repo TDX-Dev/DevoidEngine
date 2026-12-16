@@ -13,5 +13,6 @@ namespace DevoidEngine.UI
         public List<IUIDrawCommand> Commands = [];
 
         public bool CommandsDirty = true;
+        public bool IsDirty = true;
     }
 }

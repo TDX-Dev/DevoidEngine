@@ -13,7 +13,7 @@ namespace DevoidEngine.UI
         public bool ScrollVertical = true;
         public bool ScrollHorizontal = false;
         public float WheelSpeed = 40f;
-        public float ScrollBarThickness = 8f;
+        public float ScrollBarThickness = 12f;
 
         private readonly UIScrollBar VerticalScrollBar;
         private readonly UIScrollBar HorizontalScrollBar;
@@ -73,9 +73,7 @@ namespace DevoidEngine.UI
         {
             foreach (UINode child in UIChildren)
             {
-                if (child != VerticalScrollBar &&
-                    child != HorizontalScrollBar &&
-                    child.Visible)
+                if (child != VerticalScrollBar && child != HorizontalScrollBar && child.Visible)
                 {
                     return child;
                 }
@@ -268,6 +266,11 @@ namespace DevoidEngine.UI
 
                 e.Consumed = true;
             }
+        }
+
+        public override void Draw()
+        {
+            //DrawBorderRect(Rect);
         }
     }
 }

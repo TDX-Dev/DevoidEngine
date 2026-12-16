@@ -216,6 +216,11 @@ namespace DevoidEngine.UI
         }
         protected void AddInternalUIChild(UINode child)
         {
+            if (child.UIParent == this)
+                return;
+
+            child.UIParent?.RemoveInternalUIChild(child);
+
             child.UIParent = this;
             UIChildren.Add(child);
             child.SetCanvasItemParent(this);
@@ -251,12 +256,29 @@ namespace DevoidEngine.UI
             if (!Visible)
                 return UIMouseDispatchResult.Ignored;
 
+            bool isScrollEvent =
+                e.EventType == InputEventType.Axis &&
+                e.ControlKind == ControlKind.Delta &&
+                (e.Control == (ushort)MouseAxis.ScrollX ||
+                 e.Control == (ushort)MouseAxis.ScrollY);
+
+            if (ClipContents && !ContainsPoint(mousePosition))
+                return UIMouseDispatchResult.Ignored;
+
             for (int i = UIChildren.Count - 1; i >= 0; i--)
             {
                 UIMouseDispatchResult result = UIChildren[i].DispatchMouseInput(ref e, mousePosition);
 
-                if (e.Consumed || result == UIMouseDispatchResult.Stopped)
+                if (e.Consumed)
                     return UIMouseDispatchResult.Stopped;
+
+                if (result == UIMouseDispatchResult.Stopped)
+                {
+                    if (!isScrollEvent)
+                        return UIMouseDispatchResult.Stopped;
+
+                    break;
+                }
 
                 if (result == UIMouseDispatchResult.Passed)
                     break;
@@ -273,7 +295,7 @@ namespace DevoidEngine.UI
             if (e.Consumed)
                 return UIMouseDispatchResult.Stopped;
 
-            return MouseFilter == UIMouseFilterMode.Stop
+            return MouseFilter == UIMouseFilterMode.Stop && !isScrollEvent
                 ? UIMouseDispatchResult.Stopped
                 : UIMouseDispatchResult.Passed;
         }
@@ -288,6 +310,27 @@ namespace DevoidEngine.UI
                     continue;
 
                 node.OnMouseDragEvent(ref e, mousePosition);
+
+                if (e.Consumed || node.MouseFilter == UIMouseFilterMode.Stop)
+                    return UIMouseDispatchResult.Stopped;
+            }
+
+            return UIMouseDispatchResult.Passed;
+        }
+        internal UIMouseDispatchResult DispatchMouseUp(ref InputEvent e)
+        {
+            for (UINode? node = this; node != null; node = node.UIParent)
+            {
+                if (!node.Visible)
+                    return UIMouseDispatchResult.Ignored;
+
+                if (node.MouseFilter == UIMouseFilterMode.Ignore)
+                    continue;
+
+                node.OnMouseUpEvent(ref e);
+
+                if (!e.Consumed)
+                    node.OnMouseUp?.Invoke();
 
                 if (e.Consumed || node.MouseFilter == UIMouseFilterMode.Stop)
                     return UIMouseDispatchResult.Stopped;
@@ -355,6 +398,7 @@ namespace DevoidEngine.UI
         public virtual void OnMouseHeldEvent(ref InputEvent e) { }
         public virtual void OnMouseScrollEvent(ref InputEvent e) { }
         public virtual void OnMouseDragEvent(ref InputEvent e, Vector2 mousePosition) { }
+        public virtual void OnStateChanged() { }
         private static bool RectContains(Rect rect, Vector2 point)
         {
             return point.X >= rect.Position.X &&
@@ -365,6 +409,17 @@ namespace DevoidEngine.UI
 
 
         #region StyleOverridesAndGetters
+        internal void SetState(UIState state, bool enabled)
+        {
+            UIState newState = enabled ? State | state : State & ~state;
+
+            if (State == newState)
+                return;
+
+            State = newState;
+            QueueCanvasItemRedraw();
+            OnStateChanged();
+        }
         protected Vector4 GetStateColor(string property)
         {
             var theme = GetTheme();
@@ -403,19 +458,19 @@ namespace DevoidEngine.UI
 
         protected StyleBox? GetStateStyleBox()
         {
-            if (State.HasFlag(UIState.Pressed))
+            if ((State & UIState.Pressed) != 0)
             {
                 var s = GetStyleBox(StyleKeys.Pressed);
                 if (s != null) return s;
             }
 
-            if (State.HasFlag(UIState.Hover))
+            if ((State & UIState.Hover) != 0)
             {
                 var s = GetStyleBox(StyleKeys.Hover);
                 if (s != null) return s;
             }
 
-            if (State.HasFlag(UIState.Editing))
+            if ((State & UIState.Editing) != 0)
             {
                 var s = GetStyleBox(StyleKeys.Editing);
                 if (s != null) return s;
@@ -523,12 +578,31 @@ namespace DevoidEngine.UI
 
             if ((flags & (LayoutDirtyFlags.Measure | LayoutDirtyFlags.Children)) != 0)
             {
-                UIParent?.MarkLayoutDirty(LayoutDirtyFlags.Measure | LayoutDirtyFlags.Arrange);
+                LayoutDirty |= LayoutDirtyFlags.Arrange;
+                UIParent?.MarkChildMeasureDirty();
             }
             else if ((flags & LayoutDirtyFlags.Arrange) != 0)
             {
                 UIParent?.MarkLayoutDirty(LayoutDirtyFlags.Arrange);
             }
+        }
+
+        private void MarkMeasureDirty()
+        {
+            if ((LayoutDirty & LayoutDirtyFlags.Measure) != 0)
+                return;
+
+            LayoutDirty |= LayoutDirtyFlags.Measure | LayoutDirtyFlags.Arrange;
+            UIParent?.MarkChildMeasureDirty();
+        }
+
+        private void MarkChildMeasureDirty()
+        {
+            if ((LayoutDirty & LayoutDirtyFlags.Measure) != 0)
+                return;
+
+            LayoutDirty |= LayoutDirtyFlags.Measure | LayoutDirtyFlags.Arrange;
+            UIParent?.MarkChildMeasureDirty();
         }
 
         public Vector2 Measure(Vector2 availableSize)
@@ -540,28 +614,38 @@ namespace DevoidEngine.UI
                 return DesiredSize;
             }
 
+            Vector2 previousSize = DesiredSize;
+
             Vector2 desiredSize = MeasureCore(availableSize);
 
             desiredSize.X = Math.Clamp(desiredSize.X, MinSize.X, MaxSize.X);
             desiredSize.Y = Math.Clamp(desiredSize.Y, MinSize.Y, MaxSize.Y);
 
             DesiredSize = desiredSize;
-
             LayoutDirty &= ~LayoutDirtyFlags.Measure;
+
+            if (previousSize != desiredSize)
+                UIParent?.MarkChildMeasureDirty();
 
             return DesiredSize;
         }
-
         public void Arrange(Rect rect)
         {
             if (!Visible)
                 return;
 
-            Rect = rect;
+            bool rectChanged = Rect.Position != rect.Position || Rect.Size != rect.Size;
+
+            if (rectChanged)
+            {
+                Rect = rect;
+                UpdateTransform();
+                QueueCanvasItemRedraw();
+            }
+
             ClipRect = ClipContents ? Rect : UIParent?.ClipRect;
 
             ArrangeCore();
-            QueueCanvasItemRedraw();
 
             LayoutDirty &= ~LayoutDirtyFlags.Arrange;
         }

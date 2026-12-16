@@ -18,6 +18,13 @@ namespace DevoidEngine.UI
         public float BorderWidth;
     }
 
+    public struct DrawTexturedRectCommand : IUIDrawCommand
+    {
+        public Rect Rect { get; set; }
+        public Texture Texture;
+        public Vector4 Modulate;
+    }
+
     public struct DrawTextCommand : IUIDrawCommand
     {
         public Rect Rect { get; set; }

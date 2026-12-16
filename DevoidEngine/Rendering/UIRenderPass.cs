@@ -67,7 +67,7 @@ namespace DevoidEngine.Rendering
 
             //Console.WriteLine("Executing");
             context.CommandList.SetFramebuffer(UIRenderTarget.GPU);
-            context.CommandList.ClearColor(0, Colors.Transparent);
+            //context.CommandList.ClearColor(0, Colors.Transparent);
             Engine.Renderer.PushViewport(context.CommandList, new()
             {
                 X = 0, Y = 0,

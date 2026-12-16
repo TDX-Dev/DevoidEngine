@@ -23,17 +23,20 @@ namespace DevoidEngine.InputSystem.InputDevices
                 Name = "Keyboard0",
                 DeviceType = InputDeviceType.Keyboard
             };
+
             _deviceId = backend.InputDeviceRegistry.RegisterDevice(layout);
         }
 
         public override void Update(InputBackend backend)
         {
-
             foreach (Keys key in _keys)
             {
-                if (key == InputDevices.Keys.Unknown) continue;
+                if (key == InputDevices.Keys.Unknown)
+                    continue;
+
                 var okey = (OpenTK.Windowing.GraphicsLibraryFramework.Keys)key;
                 bool isDown = _state.IsKeyDown(okey);
+
                 bool wasDown = _previous.Contains(key);
 
                 if (isDown && !wasDown)
@@ -42,6 +45,7 @@ namespace DevoidEngine.InputSystem.InputDevices
                     {
                         DeviceId = _deviceId,
                         DeviceType = InputDeviceType.Keyboard,
+                        ControlKind = ControlKind.Button,
                         Control = (ushort)key,
                         Value = 1f
                     });
@@ -54,6 +58,7 @@ namespace DevoidEngine.InputSystem.InputDevices
                     {
                         DeviceId = _deviceId,
                         DeviceType = InputDeviceType.Keyboard,
+                        ControlKind = ControlKind.Button,
                         Control = (ushort)key,
                         Value = 0f
                     });

@@ -28,11 +28,10 @@ namespace DevoidEngine.Util
 
     public static class FontHelper
     {
-        static Library freetypeLibrary = null!;
 
         public static Font LoadFont(string path, FontImportSettings settings)
         {
-            freetypeLibrary ??= new Library();
+            using Library freetypeLibrary = new();
             using Face fontFace = new(freetypeLibrary, path);
 
             uint scale = (uint)settings.SuperSampleScale;
@@ -87,6 +86,7 @@ namespace DevoidEngine.Util
             };
 
             font.FontAtlasTexture.GPU.Update(atlas.Pixels);
+            atlas.Pixels = [];
 
             foreach (GlyphData glyphData in atlas.Glyphs)
             {

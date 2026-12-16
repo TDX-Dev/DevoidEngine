@@ -24,6 +24,7 @@ namespace DevoidEngine.Rendering
         }
 
         public RIDOwner<UICanvasItemEntry> canvasEntries;
+        private readonly List<UICanvasItemEntry> orderedEntries;
         private readonly Ref<Mesh> QuadMesh;
         private readonly Shader UIShader;
         private readonly IPipeline UIPipeline;
@@ -32,9 +33,11 @@ namespace DevoidEngine.Rendering
         private readonly Sampler UISampler;
 
         private bool wasScissorSet = false;
+        private bool isDirty = true;
         public CanvasRenderer()
         {
             canvasEntries = new();
+            orderedEntries = [];
             QuadMesh = new Ref<Mesh>(PrimitiveMeshes.GetQuad()); // this is stupid and defeats the whole purpose of having a ref class. borrow or register with a resource manager.
 
             UIShader = new("UI Shader", Engine.GetEngineBaseResolvedPath("Content/Shaders/ui.vert.hlsl"), Engine.GetEngineBaseResolvedPath("Content/Shaders/ui.frag.hlsl"));
@@ -103,7 +106,34 @@ namespace DevoidEngine.Rendering
             {
                 Item = item
             };
+
+            int low = 0;
+            int high = orderedEntries.Count;
+
+            while (low < high)
+            {
+                int mid = low + (high - low) / 2;
+
+                if (orderedEntries[mid].ZIndex <= entry.ZIndex)
+                    low = mid + 1;
+                else
+                    high = mid;
+            }
+
+            orderedEntries.Insert(low, entry);
+
             return canvasEntries.MakeRID(entry);
+        }
+
+        public void UnregisterCanvasItem(RID id)
+        {
+            UICanvasItemEntry entry = canvasEntries.Get(id);
+            orderedEntries.Remove(entry);
+            canvasEntries.Free(id);
+        }
+        public void MarkDirty()
+        {
+            isDirty = true;
         }
         public void UpdateTransform(RID id, Matrix4x4 transform)
         {
@@ -123,23 +153,25 @@ namespace DevoidEngine.Rendering
         public void RenderViewport(ICommandList cmd, Viewport viewport)
         {
             viewport.World2D.UpdateLayout(new(viewport.Width, viewport.Height));
+
+            if (!isDirty)
+                return;
+
+            Console.WriteLine("Canvas Redrawn");
+            cmd.ClearColor(0, Colors.Transparent);
             cmd.SetDescriptorSet(2, UIDescriptorSet);
             cmd.SetScissor(0, 0, viewport.Width, viewport.Height);
             UpdateCanvasItems(cmd, viewport);
+
+            isDirty = false;
         }
 
         public void UpdateCanvasItems(ICommandList cmd, Viewport viewport)
         {
-            ReadOnlySpan<Slot<UICanvasItemEntry>> entries = canvasEntries.AsSpan();
 
-            for (int i = 0; i < entries.Length; i++)
+            for (int i = 0; i < orderedEntries.Count; i++)
             {
-                ref readonly Slot<UICanvasItemEntry> slot = ref entries[i];
-
-                if (!slot.Occupied)
-                    continue;
-
-                UICanvasItemEntry entry = slot.Value;
+                UICanvasItemEntry entry = orderedEntries[i];
 
                 if (entry.CommandsDirty)
                 {
@@ -151,13 +183,9 @@ namespace DevoidEngine.Rendering
                 if (!entry.Item.Visible)
                     continue;
 
-
                 if (entry.Item.ClipRect.HasValue)
                 {
                     Rect clip = entry.Item.ClipRect.Value;
-
-
-
                     cmd.SetScissor((int)clip.Position.X, (int)clip.Position.Y, (int)(clip.Position.X + clip.Size.X), (int)(clip.Position.Y + clip.Size.Y));
                     wasScissorSet = true;
                 }
@@ -204,6 +232,27 @@ namespace DevoidEngine.Rendering
                             break;
                         }
 
+                    case DrawTexturedRectCommand dCommand:
+                        {
+                            Matrix4x4 model = Matrix4x4.CreateScale(new Vector3(dCommand.Rect.Size, 1)) * Matrix4x4.CreateTranslation(new Vector3(dCommand.Rect.Position, 1));
+                            model *= entry.Transform;
+                            Engine.Renderer.UpdatePerObjectData(model);
+
+                            UIMaterialData matData = new()
+                            {
+                                Color = dCommand.Modulate,
+                                RectSize = dCommand.Rect.Size,
+                                MaterialType = 0,
+                                UsesTexture = 1
+                            };
+
+                            UIDescriptorSet.SetTexture(0, dCommand.Texture.GPU);
+                            cmd.SetDescriptorSet(2, UIDescriptorSet);
+                            UIMaterialBuffer.Update(matData);
+                            QuadMesh.Value.Draw(cmd);
+                            break;
+                        }
+
                     case DrawTextCommand dCommand:
                         {
                             Matrix4x4 model = Matrix4x4.CreateTranslation(new Vector3(dCommand.Rect.Position, 1));
@@ -237,6 +286,7 @@ namespace DevoidEngine.Rendering
             UICanvasItemEntry entry = canvasEntries.Get(id);
             entry.Commands.Clear();
             entry.CommandsDirty = true;
+            isDirty = true;
         }
 
         public void AddDrawCommand(RID id, IUIDrawCommand command)

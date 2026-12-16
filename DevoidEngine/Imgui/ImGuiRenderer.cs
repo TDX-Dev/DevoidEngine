@@ -594,7 +594,7 @@ namespace DevoidEngine.Imgui
 
             cmd.SetPipeline(_guiPipeline);
 
-            cmd.SetVertexBuffer(_vertexBuffer.Gpu);
+            cmd.SetVertexBuffer(_vertexBuffer.GPU);
             cmd.SetIndexBuffer(_indexBuffer.Gpu);
             cmd.SetDescriptorSet(0, _guiDescriptor);
 
@@ -610,7 +610,7 @@ namespace DevoidEngine.Imgui
                     _vertexBuffer.Dispose();
                     _vertexBufferSize = (int)Math.Max(_vertexBufferSize * 1.5f, vtxSize);
                     _vertexBuffer = new VertexBuffer<ImGuiVertex>(Engine.GraphicsDevice, _vertexBufferSize, ImGuiVertex.VertexInfo, ResourceUsage.Dynamic);
-                    cmd.SetVertexBuffer(_vertexBuffer.Gpu);
+                    cmd.SetVertexBuffer(_vertexBuffer.GPU);
                 }
 
                 int idxSize = cmdList.IdxBuffer.Size * sizeof(ushort);

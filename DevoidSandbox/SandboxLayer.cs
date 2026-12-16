@@ -30,16 +30,14 @@ namespace DevoidSandbox
 
 
             {
-                SampleRectNode node1 = scene.CreateNode<SampleRectNode>();
+                UIColorRectNode node1 = scene.CreateNode<UIColorRectNode>();
                 node1.SetParent(node0);
                 node1.Layout.FlexGrowCross = 1;
                 node1.Align = AlignItems.Start;
                 node1.Padding = Padding.GetAll(10);
-                node1.PreferredColor = Colors.OliveGreen;
 
-                SampleRectNode node2 = scene.CreateNode<SampleRectNode>();
+                UIColorRectNode node2 = scene.CreateNode<UIColorRectNode>();
                 node2.SetParent(node1);
-                node2.PreferredColor = Colors.YellowishOrange;
                 node2.Padding = Padding.GetAll(10);
                 node2.Layout.FlexGrowMain = 1;
 
@@ -56,16 +54,14 @@ namespace DevoidSandbox
             }
 
             {
-                SampleRectNode node1 = scene.CreateNode<SampleRectNode>();
+                UIColorRectNode node1 = scene.CreateNode<UIColorRectNode>();
                 node1.SetParent(node0);
                 node1.Layout.FlexGrowCross = 1;
                 node1.Layout.FlexGrowMain = 1;
                 node1.Padding = Padding.GetAll(10);
-                node1.PreferredColor = Colors.OliveGreen;
 
-                SampleRectNode node2 = scene.CreateNode<SampleRectNode>();
+                UIColorRectNode node2 = scene.CreateNode<UIColorRectNode>();
                 node2.SetParent(node1);
-                node2.PreferredColor = Colors.YellowishOrange;
                 node2.Align = AlignItems.Stretch;
                 node2.Layout.FlexGrowMain = 1;
                 node2.Padding = Padding.GetAll(10);
@@ -88,16 +84,14 @@ namespace DevoidSandbox
             }
 
             {
-                SampleRectNode node1 = scene.CreateNode<SampleRectNode>();
+                UIColorRectNode node1 = scene.CreateNode<UIColorRectNode>();
                 node1.SetParent(node0);
                 node1.Layout.FlexGrowCross = 1;
                 node1.Align = AlignItems.End;
                 node1.Padding = Padding.GetAll(10);
-                node1.PreferredColor = Colors.OliveGreen;
 
-                SampleRectNode node2 = scene.CreateNode<SampleRectNode>();
+                UIColorRectNode node2 = scene.CreateNode<UIColorRectNode>();
                 node2.SetParent(node1);
-                node2.PreferredColor = Colors.YellowishOrange;
                 node2.Layout.FlexGrowMain = 1;
                 node2.Padding = Padding.GetAll(10);
                 node2.PreferredSize = new(50, 50);

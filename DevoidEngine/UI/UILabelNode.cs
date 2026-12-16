@@ -10,7 +10,7 @@ namespace DevoidEngine.UI
         public override string TypeName => "Label";
 
         private string _text = string.Empty;
-        private TextOverflow _overflow = TextOverflow.None;
+        private TextOverflow _overflow = TextOverflow.Wrap;
         private TextHorizontalAlignment _horizontalAlignment = TextHorizontalAlignment.Left;
         private TextVerticalAlignment _verticalAlignment = TextVerticalAlignment.Top;
 
@@ -95,6 +95,7 @@ namespace DevoidEngine.UI
 
             if (font == null || string.IsNullOrEmpty(Text))
                 return;
+
             DrawText(Text, Rect, font, fontSize, fontColor, HorizontalAlignment, VerticalAlignment, Overflow);
         }
     }

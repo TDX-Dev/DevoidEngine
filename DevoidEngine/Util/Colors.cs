@@ -12,5 +12,7 @@ namespace DevoidEngine.Util
         public static Vector4 CharcoalBlue => new(0.14901f, 0.2745f, 0.3254f, 1f);
         public static Vector4 SandyBrown => new(0.957f, 0.635f, 0.380f, 1f);
         public static Vector4 OliveGreen => new(0.3765f, 0.4235f, 0.2196f, 1f);
+        public static Vector4 BlueprintBlue => new(0.2902f, 0.4275f, 0.8980f, 1f);
+        public static Vector4 BlueprintLightBlue => new(0.388f, 0.525f, 0.945f, 1f);
     }
 }

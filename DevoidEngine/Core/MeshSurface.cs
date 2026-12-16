@@ -20,6 +20,9 @@ namespace DevoidEngine.Core
         public Vector4[]? Tangents;
         public uint[]? Indices;
 
+        public int VertexCount { get; private set; }
+        public int IndexCount { get; private set; }
+
         public MeshSurface()
         {
             Positions = [];
@@ -35,6 +38,9 @@ namespace DevoidEngine.Core
             UVs = uvs;
             Tangents = tangents;
             Indices = indices;
+
+            VertexCount = positions.Length;
+            IndexCount = indices?.Length ?? 0;
         }
 
         public void SetGeometry(Vector3[] positions, Vector3[]? normals, Vector2[]? uvs, Vector4[]? tangents, uint[]? indices)
@@ -44,14 +50,19 @@ namespace DevoidEngine.Core
             this.UVs = uvs;
             this.Tangents = tangents;
             this.Indices = indices;
+
+
+            VertexCount = positions.Length;
+            IndexCount = indices?.Length ?? 0;
         }
+
 
         public void Upload(bool computeLocalBounds = true)
         {
             if (Positions == null || Positions.Length == 0)
                 throw new InvalidOperationException("Surface must have positions");
 
-            int count = Positions.Length;
+            int count = VertexCount;
 
             Vertex[] vertices = new Vertex[count];
 
@@ -135,7 +146,7 @@ namespace DevoidEngine.Core
             if (_vb == null)
                 return;
 
-            cmd.SetVertexBuffer(_vb.Gpu);
+            cmd.SetVertexBuffer(_vb.GPU);
 
             if (_ib != null)
             {
@@ -153,7 +164,7 @@ namespace DevoidEngine.Core
             if (_vb == null || _ib == null)
                 return;
 
-            cmd.SetVertexBuffer(_vb.Gpu);
+            cmd.SetVertexBuffer(_vb.GPU);
             cmd.SetIndexBuffer(_ib.Gpu);
 
             cmd.DrawInstancedIndexed(

@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="NativeFileDialogSharp" Version="0.5.0" />
+    <PackageReference Include="Tomlyn" Version="2.11.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\DevoidEngine\DevoidEngine.csproj" />
   </ItemGroup>
 

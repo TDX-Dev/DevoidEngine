@@ -11,7 +11,7 @@ namespace DevoidEngine.Core
 
         private IVertexBuffer _gpuBuffer;
 
-        public IVertexBuffer Gpu => _gpuBuffer;
+        public IVertexBuffer GPU => _gpuBuffer;
 
         private readonly ResourceUsage _usage;
 
@@ -82,11 +82,13 @@ namespace DevoidEngine.Core
             });
 
             Capacity = newCapacity;
+
+            Console.WriteLine("Created new VB");
         }
 
         public void Dispose()
         {
-            Gpu.Dispose();
+            GPU.Dispose();
         }
     }
 }

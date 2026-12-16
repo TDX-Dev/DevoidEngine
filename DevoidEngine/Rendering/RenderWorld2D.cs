@@ -11,8 +11,10 @@ namespace DevoidEngine.Rendering
     {
         private readonly List<UINode> uiRoots = [];
         private UINode? hoveredNode;
+        private UINode? pressedNode;
         private UINode? dragTarget;
         private bool mousePressed;
+
 
         public bool HandleInput(ref InputEvent e, Vector2 mousePosition)
         {
@@ -25,33 +27,60 @@ namespace DevoidEngine.Rendering
                 e.Control != (ushort)MouseAxis.ScrollX &&
                 e.Control != (ushort)MouseAxis.ScrollY;
 
+            bool isMouseButton =
+                e.EventType == InputEventType.Button &&
+                e.ControlType == InputValueType.Bool;
+
             if (isMouseMotion && mousePressed && dragTarget != null)
             {
                 dragTarget.DispatchMouseDrag(ref e, mousePosition);
                 return e.Consumed;
             }
 
+            // Route mouse release to the node that received the original press.
+            if (isMouseButton && e.Value == 0f && mousePressed)
+            {
+                UpdateHover(mousePosition, ref e);
+
+                pressedNode?.SetState(UIState.Pressed, false);
+
+                dragTarget?.DispatchMouseUp(ref e);
+
+                mousePressed = false;
+                dragTarget = null;
+                pressedNode = null;
+
+                return e.Consumed;
+            }
+
             UpdateHover(mousePosition, ref e);
+
+            if (isMouseButton && e.Value != 0f && !mousePressed)
+            {
+                mousePressed = true;
+            }
 
             for (int i = uiRoots.Count - 1; i >= 0; i--)
             {
                 UIMouseDispatchResult result = uiRoots[i].DispatchMouseInput(ref e, mousePosition);
 
-                if (e.EventType == InputEventType.Button &&
-                    e.ControlType == InputValueType.Bool)
-                {
-                    if (e.Value != 0f && !mousePressed)
-                    {
-                        mousePressed = true;
 
-                        if (result != UIMouseDispatchResult.Ignored)
-                            dragTarget = FindHoveredNode(uiRoots[i], mousePosition);
-                    }
-                    else if (e.Value == 0f)
-                    {
-                        mousePressed = false;
-                        dragTarget = null;
-                    }
+
+                //if (isMouseButton && e.Value != 0f && !mousePressed)
+                //{
+                //    mousePressed = true;
+
+                //    if (result != UIMouseDispatchResult.Ignored)
+                //        dragTarget = FindHoveredNode(uiRoots[i], mousePosition);
+                //}
+
+                if (isMouseButton && e.Value != 0f && pressedNode == null && result != UIMouseDispatchResult.Ignored)
+                {
+                    pressedNode = FindHoveredNode(uiRoots[i], mousePosition);
+
+                    pressedNode?.SetState(UIState.Pressed, true);
+
+                    dragTarget = pressedNode;
                 }
 
                 if (result == UIMouseDispatchResult.Stopped)
@@ -63,6 +92,7 @@ namespace DevoidEngine.Rendering
 
             return false;
         }
+
 
         private void UpdateHover(Vector2 mousePosition, ref InputEvent e)
         {
@@ -84,14 +114,15 @@ namespace DevoidEngine.Rendering
                 if (!e.Consumed)
                     hoveredNode.OnMouseLeave?.Invoke();
 
-                hoveredNode.State &= ~UIState.Hover;
+                hoveredNode.SetState(UIState.Hover, false);
             }
 
             hoveredNode = nextHovered;
 
             if (hoveredNode != null)
             {
-                hoveredNode.State |= UIState.Hover;
+                hoveredNode.SetState(UIState.Hover, true);
+
                 hoveredNode.OnMouseEnterEvent(ref e);
                 if (!e.Consumed)
                     hoveredNode.OnMouseEnter?.Invoke();
@@ -107,13 +138,12 @@ namespace DevoidEngine.Rendering
             {
                 UINode? child = FindHoveredNode(node.UIChildren[i], mousePosition);
 
-                if (child != null)
+                if (child != null && child.MouseFilter == UIMouseFilterMode.Stop)
                     return child;
             }
 
             return node.MouseFilter == UIMouseFilterMode.Ignore ? null : node;
         }
-
         private static bool RectContains(Rect rect, Vector2 point)
         {
             return point.X >= rect.Position.X &&

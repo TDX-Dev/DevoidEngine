@@ -5,11 +5,7 @@ namespace DevoidEngine.UI.Text
 {
     public static class TextMeshBuilder
     {
-        public static Mesh Build(
-            Font font,
-            TextLayoutResult layout,
-            float fontSize,
-            Mesh mesh)
+        public static Mesh Build(Font font, TextLayoutResult layout, float fontSize, Mesh mesh)
         {
             float scale = fontSize / font.ReferenceSize;
             int glyphCount = layout.Glyphs.Count;
@@ -64,15 +60,30 @@ namespace DevoidEngine.UI.Text
                 index += 6;
             }
 
-            MeshSurface surface = new(
-                Positions,
-                null,
-                UVs,
-                null,
-                Indices
-            );
+            if (mesh.Surfaces.Length > 0)
+            {
 
-            mesh.Surfaces = [surface];
+                mesh.Surfaces[0].SetGeometry(
+                    Positions,
+                    null,
+                    UVs,
+                    null,
+                    Indices
+                );
+
+            }
+            else
+            {
+                MeshSurface surface = new(
+                    Positions,
+                    null,
+                    UVs,
+                    null,
+                    Indices
+                );
+
+                mesh.Surfaces = [surface];
+            }
 
             mesh.Upload();
 

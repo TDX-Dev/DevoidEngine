@@ -17,16 +17,21 @@ namespace DevoidEngine.UI
 
         private static UITheme CreateDefaultTheme()
         {
-            var fontSize = 48;
+            var fontSize = 24;
             var theme = new UITheme();
 
             theme.SetFontSize(StyleKeys.FontSize, "Label", fontSize);
-            theme.SetFont(StyleKeys.Font, "Label", FontHelper.LoadFont(Engine.GetEngineBaseResolvedPath("Content/Fonts/BitcountGridDouble.ttf"), new()));
+            theme.SetFont(StyleKeys.Font, "Label", FontHelper.LoadFont(Engine.GetEngineBaseResolvedPath("Content/Fonts/DMSansBold.ttf"), new()));
 
-            Vector4 CharcoalBlueWithOpacity = Colors.CharcoalBlue;
-            CharcoalBlueWithOpacity.W = 0.8f;
+            theme.SetColor(StyleKeys.Background, "ColorRectNode", Colors.BlueprintBlue);
 
-            theme.SetColor(StyleKeys.Background, "SampleRectNode", CharcoalBlueWithOpacity);
+            theme.SetStyleBox(StyleKeys.Normal, "UIButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(1f) });
+            theme.SetStyleBox(StyleKeys.Hover, "UIButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.82f, 0.82f, 0.82f, 1f) });
+            theme.SetStyleBox(StyleKeys.Pressed, "UIButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.7f, 0.7f, 0.7f, 1f) });
+
+            //
+
+
             theme.SetColor(StyleKeys.FontColor, "Label", new Vector4(1, 1, 1, 1));
 
             theme.SetStyleBox(StyleKeys.Normal, "Panel", new StyleBoxFlat() { BackgroundColor = new Vector4(1, 1, 1, 0.4f), BorderWidth = 0, BorderColor = new Vector4(1, 1, 1, 1), BorderRadius = Vector4.Zero });

@@ -13,15 +13,15 @@ namespace DevoidSandbox
                 Api = GraphicsAPI.DX11,
                 Resizable = true,
                 VSync = true,
-                Width = 1920 / 4,
-                Height = 1080 / 4,
+                Width = (int)(1920 / 1.5f),
+                Height = (int)(1080 / 1.5f),
             };
 
             DevoidLog.AddSink(new ConsoleLogSink());
 
             Application devoidApplication = new(devoidAppSpec);
 
-            devoidApplication.AddLayer(new SandboxLayer());
+            devoidApplication.AddLayer(new PaintLayer());
 
             devoidApplication.Run();
         }

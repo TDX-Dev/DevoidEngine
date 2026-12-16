@@ -18,5 +18,6 @@
         public const string Hover = "hover";
         public const string Pressed = "pressed";
         public const string Editing = "editing";
+        public const string Disabled = "disabled";
     }
 }

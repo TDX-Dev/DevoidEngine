@@ -2,6 +2,7 @@
 using DevoidEngine.Nodes;
 using DevoidEngine.UI.Text;
 using DevoidEngine.Util;
+using DevoidGPU;
 using System.Numerics;
 
 namespace DevoidEngine.UI
@@ -43,6 +44,7 @@ namespace DevoidEngine.UI
         private bool visible = true;
         private CanvasItem? parent;
         private Rect? clipRect;
+        private Mesh? textMesh;
 
         public CanvasItem()
         {
@@ -72,7 +74,27 @@ namespace DevoidEngine.UI
                 Color = color
             });
         }
+        public void DrawRectStyled(Rect rect, Vector4 color, Vector4 borderColor, int borderWidth, Vector4 borderRadius)
+        {
+            Engine.Renderer.CanvasRenderer.AddDrawCommand(id, new DrawSolidRectCommand()
+            {
+                Rect = rect,
+                Color = color,
+                BorderColor = borderColor,
+                BorderWidth = borderWidth,
+                CornerRadius = borderRadius
+            });
+        }
 
+        public void DrawRectTextured(Rect rect, Texture texture, Vector4 modulate)
+        {
+            Engine.Renderer.CanvasRenderer.AddDrawCommand(id, new DrawTexturedRectCommand()
+            {
+                Rect = rect,
+                Texture = texture,
+                Modulate = modulate,
+            });
+        }
         public void DrawBorderRect(Rect rect, Vector4? color = null)
         {
             Engine.Renderer.CanvasRenderer.AddDrawCommand(id, new DrawSolidRectCommand()
@@ -100,27 +122,19 @@ namespace DevoidEngine.UI
 
             TextLayout.Layout(font, text, settings, layout);
 
-            Mesh mesh = new();
-            TextMeshBuilder.Build(font, layout, fontSize, mesh);
+            textMesh ??= new Mesh(ResourceUsage.Dynamic);
 
-
-            //Console.WriteLine($"FontSize: {fontSize}");
-            //Console.WriteLine($"ReferenceSize: {font.ReferenceSize}");
-            //Console.WriteLine($"Scale: {fontSize / font.ReferenceSize}");
-            //Console.WriteLine($"Layout: {layout.Width}x{layout.Height}");
-            //Console.WriteLine($"Rect: {rect.Size}");
-            //Console.WriteLine($"First glyph: {layout.Glyphs[0].Glyph.Width}x{layout.Glyphs[0].Glyph.Height}");
+            TextMeshBuilder.Build(font, layout, fontSize, textMesh);
 
             Engine.Renderer.CanvasRenderer.AddDrawCommand(id, new DrawTextCommand()
             {
                 Rect = rect,
-                TextMesh = mesh,
+                TextMesh = textMesh,
                 FontAtlas = font.FontAtlasTexture,
                 Color = color,
                 SDFPixelRange = font.SDFPixelRange
             });
         }
-
 
         public Vector2 MeasureText(string text, Font font, float fontSize, TextOverflow overflow, Vector2 constraint)
         {

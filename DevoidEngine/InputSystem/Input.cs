@@ -85,9 +85,16 @@ namespace DevoidEngine.InputSystem
         public bool GetActionUp(string action)
             => Map.EvaluateUp(action, State);
 
-        public bool GetKey(Keys w)
+        public bool GetKey(Keys key) => State.Get(InputDeviceType.Keyboard, (ushort)key, ControlKind.Button) != 0f;
+
+        public bool GetKeyDown(Keys key)
         {
-            return false;
+            return State.GetDown(InputDeviceType.Keyboard, (ushort)key);
+        }
+
+        public bool GetKeyUp(Keys key)
+        {
+            return State.GetUp(InputDeviceType.Keyboard, (ushort)key);
         }
 
         public Vector2 MousePosition
@@ -116,12 +123,7 @@ namespace DevoidEngine.InputSystem
                 State.GetDelta(InputDeviceType.Mouse, (ushort)MouseAxis.ScrollY));
         }
 
-        public bool GetMouseButton(MouseButton button)
-        {
-            return State.Get(
-                InputDeviceType.Mouse,
-                (ushort)button) != 0;
-        }
+        public bool GetMouseButton(MouseButton button) => State.Get(InputDeviceType.Mouse, (ushort)button, ControlKind.Button) != 0f;
 
         public bool GetMouseButtonDown(MouseButton button)
         {
