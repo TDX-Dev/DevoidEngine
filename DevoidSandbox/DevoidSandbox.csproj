@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="NativeFileDialogSharp" Version="0.5.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Tomlyn" Version="2.11.2" />
   </ItemGroup>
 

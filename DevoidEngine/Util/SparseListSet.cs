@@ -73,6 +73,13 @@ namespace DevoidEngine.Util
         public Span<T> AsSpan() => CollectionsMarshal.AsSpan(_dense);
         public List<T> GetDenseList() => _dense;
 
+        public void Clear()
+        {
+            _dense.Clear();
+            _sparse.Clear();
+            _denseToSparse.Clear();
+        }
+
         private void EnsureSparseCapacity(int capacity)
         {
             if (capacity <= _sparse.Count)

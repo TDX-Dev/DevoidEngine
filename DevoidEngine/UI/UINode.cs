@@ -390,6 +390,7 @@ namespace DevoidEngine.UI
             }
         }
         public virtual void OnUIInput(ref InputEvent e) { }
+        public virtual void OnUITextInput() { }
         public virtual void OnMouseMotionEvent(ref InputEvent e, Vector2 mousePosition) { }
         public virtual void OnMouseDownEvent(ref InputEvent e, Vector2 mousePosition) { }
         public virtual void OnMouseUpEvent(ref InputEvent e) { }
@@ -458,6 +459,18 @@ namespace DevoidEngine.UI
 
         protected StyleBox? GetStateStyleBox()
         {
+            if ((State & UIState.Disabled) != 0)
+            {
+                var s = GetStyleBox(StyleKeys.Disabled);
+                if (s != null) return s;
+            }
+
+            if ((State & UIState.Active) != 0)
+            {
+                var s = GetStyleBox(StyleKeys.Disabled);
+                if (s != null) return s;
+            }
+
             if ((State & UIState.Pressed) != 0)
             {
                 var s = GetStyleBox(StyleKeys.Pressed);
@@ -674,7 +687,16 @@ namespace DevoidEngine.UI
                 ));
             }
         }
-
+        protected override void OnDestroy()
+        {
+            for (int i = UIChildren.Count - 1; i >= 0; i--)
+            {
+                UIChildren[i].OnDestroy();
+            }
+            UIChildren.Clear();
+            UIParent = null;
+            DestroyCanvasItem();
+        }
         protected List<UINode> GetLayoutChildren()
         {
             _layoutChildren.Clear();

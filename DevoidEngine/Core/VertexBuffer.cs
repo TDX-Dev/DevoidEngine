@@ -82,8 +82,6 @@ namespace DevoidEngine.Core
             });
 
             Capacity = newCapacity;
-
-            Console.WriteLine("Created new VB");
         }
 
         public void Dispose()

@@ -128,8 +128,30 @@ namespace DevoidEngine.Rendering
         public void UnregisterCanvasItem(RID id)
         {
             UICanvasItemEntry entry = canvasEntries.Get(id);
+
             orderedEntries.Remove(entry);
+            entry.Parent = null;
+            entry.Commands.Clear();
             canvasEntries.Free(id);
+            isDirty = true;
+        }
+
+        private void SortOrderedEntries(UICanvasItemEntry entry)
+        {
+            int low = 0;
+            int high = orderedEntries.Count;
+
+            while (low < high)
+            {
+                int mid = low + (high - low) / 2;
+
+                if (orderedEntries[mid].ZIndex <= entry.ZIndex)
+                    low = mid + 1;
+                else
+                    high = mid;
+            }
+
+            orderedEntries.Insert(low, entry);
         }
         public void MarkDirty()
         {
@@ -157,7 +179,6 @@ namespace DevoidEngine.Rendering
             if (!isDirty)
                 return;
 
-            Console.WriteLine("Canvas Redrawn");
             cmd.ClearColor(0, Colors.Transparent);
             cmd.SetDescriptorSet(2, UIDescriptorSet);
             cmd.SetScissor(0, 0, viewport.Width, viewport.Height);

@@ -9,7 +9,7 @@ namespace DevoidEngine.UI
 {
     public class UIButtonNode : UIFlexboxNode
     {
-        public override string TypeName => "UIButtonNode";
+        public override string TypeName => "ButtonNode";
         public event Action? OnPressed;
         private bool disabled;
         private bool showIcon;
@@ -30,6 +30,8 @@ namespace DevoidEngine.UI
                 if (disabled)
                 {
                     SetState(UIState.Pressed | UIState.Hover, false);
+                    SetState(UIState.Disabled, true);
+                    QueueCanvasItemRedraw();
                 }
 
                 UpdateButtonAppearance();
@@ -128,6 +130,8 @@ namespace DevoidEngine.UI
 
         public override void OnMouseDownEvent(ref InputEvent e, Vector2 mousePosition)
         {
+            if (Disabled)
+                return;
             OnPressed?.Invoke();
         }
 

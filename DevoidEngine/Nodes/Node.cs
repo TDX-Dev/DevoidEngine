@@ -103,11 +103,12 @@ namespace DevoidEngine.Nodes
         }
         public void Destroy()
         {
-            OnDestroy();
-            IsInitialized = false;
+            DetachFromParent();
 
-            for (int i = 0; i < Children.Count; i++)
-                Children[i].Destroy();
+            OnDestroy();
+
+            IsInitialized = false;
+            Children.Clear();
         }
         public void Start()
         {
@@ -152,6 +153,8 @@ namespace DevoidEngine.Nodes
 
         public virtual void SetParent(Node? node, bool keepWorldTransform = false)
         {
+            node ??= scene?.Root;
+
             if (Parent == node)
                 return;
 
@@ -165,17 +168,51 @@ namespace DevoidEngine.Nodes
                 TreeExited();
 
             Parent?.Children.Remove(this);
-
             Parent = node;
-            Parent?.Children.Add(this);
 
             if (node != null)
+            {
+                node.Children.Add(this);
                 Scene = node.Scene;
+            }
+            else
+            {
+                Scene = null!;
+            }
 
             if (node?.IsInsideTree == true)
                 TreeEntered();
         }
+        internal void DetachFromParent()
+        {
+            if (IsInsideTree)
+                TreeExited();
 
+            Parent?.Children.Remove(this);
+            Parent = null;
+            Scene = null!;
+        }
+        public void RemoveFromParent()
+        {
+            SetParent(null);
+        }
+
+        public void RemoveChild(Node child)
+        {
+            if (child.Parent != this)
+                return;
+
+            child.SetParent(null);
+        }
+
+        public void ClearChildren()
+        {
+            for (int i = Children.Count - 1; i >= 0; i--)
+            {
+                Node child = Children[i];
+                scene?.RemoveNode(child);
+            }
+        }
         public T? GetAncestor<T>() where T : Node
         {
             Node? current = Parent;

@@ -32,7 +32,14 @@ namespace DevoidSandbox
 
         // Config panel
         private UIFlexboxNode configFlexContainer = null!;
+        private UIFlexboxNode configHeaderFlexContainer = null!;
+        private UIButtonNode configHeaderClientButton = null!;
+        private UIButtonNode configHeaderServerButton = null!;
+        private UIButtonNode configHeaderCommonButton = null!;
+        private UIColorRectNode configHeaderOtherArea = null!;
         private UIColorRectNode configListBackground = null!;
+        private UIScrollContainer configListScrollArea = null!;
+        private UIFlexboxNode configListScrollContent = null!;
         private UIColorRectNode configListFooterBackground = null!;
         private UILabelNode uiFooterFolderSelectedLabel = null!;
         private UILabelNode uiFooterFolderPathLabel = null!;
@@ -137,11 +144,60 @@ namespace DevoidSandbox
             configFlexContainer.Layout.FlexGrowCross = 1;
             configFlexContainer.Layout.FlexGrowMain = 1;
 
+            configHeaderFlexContainer = scene.CreateNode<UIFlexboxNode>();
+            configHeaderFlexContainer.SetParent(configFlexContainer);
+            configHeaderFlexContainer.Gap = 10;
+            configHeaderFlexContainer.Direction = FlexDirection.Row;
+            configHeaderFlexContainer.MaxSize = new(float.PositiveInfinity, 50);
+            configHeaderFlexContainer.Layout.FlexGrowCross = 1;
+            configHeaderFlexContainer.Layout.FlexGrowMain = 1;
+
+            configHeaderClientButton = scene.CreateNode<UIButtonNode>();
+            configHeaderClientButton.Padding = Padding.GetAll(10);
+            configHeaderClientButton.SetParent(configHeaderFlexContainer);
+            configHeaderClientButton.Text = "Client";
+            configHeaderClientButton.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+            configHeaderClientButton.Disabled = true;
+
+            configHeaderServerButton = scene.CreateNode<UIButtonNode>();
+            configHeaderServerButton.Padding = Padding.GetAll(10);
+            configHeaderServerButton.SetParent(configHeaderFlexContainer);
+            configHeaderServerButton.Text = "Server";
+            configHeaderServerButton.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+            configHeaderServerButton.Disabled = true;
+
+            configHeaderCommonButton = scene.CreateNode<UIButtonNode>();
+            configHeaderCommonButton.Padding = Padding.GetAll(10);
+            configHeaderCommonButton.SetParent(configHeaderFlexContainer);
+            configHeaderCommonButton.Text = "Common";
+            configHeaderCommonButton.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+            configHeaderCommonButton.Disabled = true;
+
+            configHeaderOtherArea = scene.CreateNode<UIColorRectNode>();
+            configHeaderOtherArea.SetParent(configHeaderFlexContainer);
+            configHeaderOtherArea.AddColorOverride(StyleKeys.Background, Colors.BlueprintLightBlue);
+            configHeaderOtherArea.Layout.FlexGrowCross = 1;
+            configHeaderOtherArea.Layout.FlexGrowMain = 1;
+
+
             configListBackground = scene.CreateNode<UIColorRectNode>();
             configListBackground.SetParent(configFlexContainer);
             configListBackground.AddColorOverride(StyleKeys.Background, Colors.BlueprintLightBlue);
             configListBackground.Layout.FlexGrowCross = 1;
             configListBackground.Layout.FlexGrowMain = 1;
+
+            configListScrollArea = scene.CreateNode<UIScrollContainer>();
+            configListScrollArea.SetParent(configListBackground);
+            configListScrollArea.Layout.FlexGrowCross = 1;
+            configListScrollArea.Layout.FlexGrowMain = 1;
+
+            configListScrollContent = scene.CreateNode<UIFlexboxNode>();
+            configListScrollContent.SetParent(configListScrollArea);
+            configListScrollContent.Layout.FlexGrowCross = 1;
+            configListScrollContent.Layout.FlexGrowMain = 1;
+            configListScrollContent.Padding = Padding.GetAll(10);
+            configListScrollContent.Gap = 10;
+            configListScrollContent.Direction = FlexDirection.Column;
 
             configListFooterBackground = scene.CreateNode<UIColorRectNode>();
             configListFooterBackground.SetParent(configFlexContainer);
@@ -159,7 +215,7 @@ namespace DevoidSandbox
             uiFooterFolderSelectedLabel.VerticalAlignment = TextVerticalAlignment.Center;
             uiFooterFolderSelectedLabel.Layout.FlexGrowCross = 1;
             uiFooterFolderSelectedLabel.Layout.FlexGrowMain = 0;
-            uiFooterFolderSelectedLabel.Text = "Folder Selected: ";
+            uiFooterFolderSelectedLabel.Text = "Folder Selected:";
 
             uiFooterFolderPathLabel = scene.CreateNode<UILabelNode>();
             uiFooterFolderPathLabel.SetParent(configListFooterBackground);
@@ -186,13 +242,58 @@ namespace DevoidSandbox
 
             if (Path.Exists(minecraftPath))
             {
-                uiFooterFolderPathLabel.Text = "Folder Selected: " + minecraftPath;
+                uiFooterFolderPathLabel.Text = minecraftPath;
                 currentSelectedPath = minecraftPath;
                 ShowMods();
             }
 
             // Events
             folderSelectButton.OnPressed += OnFolderSelectPressed;
+
+
+            {
+                UIColorRectNode property1 = scene.CreateNode<UIColorRectNode>();
+                property1.SetParent(configListScrollContent);
+                property1.Layout.FlexGrowMain = 0;
+                property1.Layout.FlexGrowCross = 1;
+                property1.Padding = Padding.GetAll(10);
+                property1.Justify = JustifyContent.SpaceBetween;
+                property1.AddColorOverride(StyleKeys.Background, new(0.9f, 0.9f, 0.9f, 1));
+
+                UILabelNode property1Label = scene.CreateNode<UILabelNode>();
+                property1Label.SetParent(property1);
+                property1Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+                property1Label.AddColorOverride(StyleKeys.FontColor, Colors.Black);
+                property1Label.VerticalAlignment = TextVerticalAlignment.Center;
+                property1Label.Text = "Property 1";
+
+                UIButtonNode property1Button = scene.CreateNode<UIButtonNode>();
+                property1Button.SetParent(property1);
+                property1Button.Text = "Button";
+                property1Button.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+                property1Button.Padding = Padding.GetAll(10);
+            }
+
+            {
+                UIColorRectNode property1 = scene.CreateNode<UIColorRectNode>();
+                property1.SetParent(configListScrollContent);
+                property1.Layout.FlexGrowMain = 0;
+                property1.Layout.FlexGrowCross = 1;
+                property1.Padding = Padding.GetAll(10);
+                property1.Justify = JustifyContent.SpaceBetween;
+                property1.AddColorOverride(StyleKeys.Background, new(0.9f, 0.9f, 0.9f, 1));
+
+                UILabelNode property1Label = scene.CreateNode<UILabelNode>();
+                property1Label.SetParent(property1);
+                property1Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+                property1Label.AddColorOverride(StyleKeys.FontColor, Colors.Black);
+                property1Label.VerticalAlignment = TextVerticalAlignment.Center;
+                property1Label.Text = "Property 2";
+
+                UICheckboxNode property1Button = scene.CreateNode<UICheckboxNode>();
+                property1Button.SetParent(property1);
+                //property1Button.Padding = Padding.GetAll(10);
+            }
         }
 
         private void OnFolderSelectPressed()
@@ -202,80 +303,65 @@ namespace DevoidSandbox
             if (!res.IsOk)
                 return;
 
-            Console.WriteLine("Folder selected: " + res.Path);
+            uiFooterFolderPathLabel.Text = res.Path;
+            currentSelectedPath = res.Path;
+            Console.WriteLine(res.Path);
+            //Console.WriteLine("Scroll area has: " + scrollFlexContentArea.Children.Count);
 
-            uiFooterFolderPathLabel.Text = "Folder Selected: " + res.Path;
+            scrollFlexContentArea.ClearChildren();
+            //Console.WriteLine("Scroll area has: " + scrollFlexContentArea.Children.Count);
+            //Console.WriteLine("Scroll area has: " + scrollFlexContentArea.UIChildren.Count);
+            //Console.WriteLine("Cleared mods list");
+
             ShowMods();
         }
 
+
         public void ShowMods()
         {
-            string[] files = Directory.GetFiles(Path.Join(currentSelectedPath, "/mods"));
 
+            List<ModInfo> mods = ModMetadataReader.GetMods(currentSelectedPath);
 
-            for (int i = 0; i < files.Length; i++)
+            foreach (ModInfo mod in mods)
             {
-                string modFile = files[i];
-                if (modFile.Substring(modFile.Length - 3, 3) == "jar")
+                UIButtonNode scrollContainerButton = scene.CreateNode<UIButtonNode>();
+                scrollContainerButton.Layout.FlexGrowCross = 1;
+                scrollContainerButton.Layout.FlexGrowMain = 0;
+                scrollContainerButton.Text = mod.Name;
+                scrollContainerButton.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+                scrollContainerButton.Label.HorizontalAlignment = TextHorizontalAlignment.Left;
+                scrollContainerButton.Padding = Padding.GetAll(10);
+
+                if (mod.Icon != null)
                 {
-                    Console.WriteLine(modFile);
-                }
+                    scrollContainerButton.ShowIcon = true;
+                    scrollContainerButton.Gap = 10;
 
+                    Texture iconTexture = Texture.Create2D(
+                        mod.IconWidth,
+                        mod.IconHeight,
+                        TextureFormat.RGBA8UNorm,
+                        TextureUsage.ShaderResource
+                    );
 
-                List<ModInfo> mods = ModMetadataReader.GetMods(modFile);
+                    iconTexture.GPU.Update<byte>(mod.Icon);
 
-                for (int j = 0; j < mods.Count; j++)
-                {
-                    ModInfo mod = mods[j];
+                    scrollContainerButton.Icon.MinSize = new(64);
+                    scrollContainerButton.Icon.MaxSize = new(64);
 
-                    UIButtonNode scrollContainerButton = scene.CreateNode<UIButtonNode>();
-                    scrollContainerButton.Layout.FlexGrowCross = 1;
-                    scrollContainerButton.Layout.FlexGrowMain = 0;
-                    scrollContainerButton.Text = mod.Name;
-                    scrollContainerButton.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
-                    scrollContainerButton.Label.HorizontalAlignment = TextHorizontalAlignment.Left;
-                    scrollContainerButton.Padding = Padding.GetAll(10);
-
-                    if (mod.Icon != null)
-                    {
-                        scrollContainerButton.ShowIcon = true;
-                        scrollContainerButton.Gap = 10;
-
-                        Texture iconTexture = Texture.Create2D(mod.IconHeight, mod.IconWidth, TextureFormat.RGBA8UNorm, TextureUsage.ShaderResource);
-                        iconTexture.GPU.Update<byte>(mod.Icon);
-
-                        scrollContainerButton.Icon.MinSize = new(64);
-                        scrollContainerButton.Icon.MaxSize = new(64);
-
-                        scrollContainerButton.Icon.AddStyleBoxOverride(StyleKeys.Normal, new StyleBoxTexture()
+                    scrollContainerButton.Icon.AddStyleBoxOverride(
+                        StyleKeys.Normal,
+                        new StyleBoxTexture()
                         {
                             Texture = iconTexture
-                        });
-                    }
-
-                    scrollContainerButton.SetParent(scrollFlexContentArea);
+                        }
+                    );
                 }
+
+                scrollContainerButton.SetParent(scrollFlexContentArea);
             }
-
-
-            //List<ModInfo> mods = ModMetadataReader.GetMods(Path.Join(currentSelectedPath, "/mods"));
-
-            //for (int i = 0; i < mods.Count; i++)
-            //{
-            //    ModInfo mod = mods[i];
-
-            //    UIButtonNode scrollContainerLabel = scene.CreateNode<UIButtonNode>();
-            //    scrollContainerLabel.Layout.FlexGrowCross = 1;
-            //    scrollContainerLabel.Layout.FlexGrowMain = 0;
-            //    scrollContainerLabel.Text = mod.Name;
-
-            //    scrollContainerLabel.SetParent(scrollFlexContentArea);
-            //}
-            //foreach (var child in modsListTabScrollContainer.Children)
-            //{
-            //    child.SetParent(null);
-            //}
         }
+
 
         private float fpsUpdateTimer;
         private float fps;

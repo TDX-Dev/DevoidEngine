@@ -154,5 +154,12 @@ namespace DevoidEngine.UI
 
             return new Vector2(layout.Width, layout.Height);
         }
+
+        public void DestroyCanvasItem()
+        {
+            Engine.Renderer.CanvasRenderer.UnregisterCanvasItem(id);
+            textMesh?.Dispose();
+            textMesh = null;
+        }
     }
 }

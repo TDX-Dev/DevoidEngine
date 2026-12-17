@@ -18,6 +18,11 @@ namespace DevoidSandbox.ModConfigManager
         public byte[]? Icon { get; set; }
         public int IconWidth { get; set; }
         public int IconHeight { get; set; }
+
+        // Config file paths.
+        public string? ClientConfigPath { get; set; }
+        public string? ServerConfigPath { get; set; }
+        public string? CommonConfigPath { get; set; }
     }
 
     public static class ModMetadataReader
@@ -26,25 +31,65 @@ namespace DevoidSandbox.ModConfigManager
         private const int MaxIconDimension = 64;
         private const long MaxCompressedIconSize = 4 * 1024 * 1024;
 
-        public static List<ModInfo> GetMods(string jarPath)
+        private static readonly HashSet<string> SupportedConfigExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
-            using var archive = ZipFile.OpenRead(jarPath);
+            ".json",
+            ".toml",
+            ".json5"
+        };
 
-            var fabric = archive.GetEntry("fabric.mod.json");
-            if (fabric != null)
-                return ReadFabric(archive, fabric);
+        private static readonly string[] ClientSuffixes =
+        {
+            "-client", "_client", ".client"
+        };
 
-            var quilt = archive.GetEntry("quilt.mod.json");
-            if (quilt != null)
-                return ReadQuilt(archive, quilt);
+        private static readonly string[] ServerSuffixes =
+        {
+            "-server", "_server", ".server"
+        };
 
-            var forge = archive.GetEntry("META-INF/neoforge.mods.toml")
-                ?? archive.GetEntry("META-INF/mods.toml");
+        public static List<ModInfo> GetMods(string installationPath)
+        {
+            string modsPath = Path.Combine(installationPath, "mods");
+            string configPath = Path.Combine(installationPath, "config");
 
-            if (forge != null)
-                return ReadForge(archive, forge);
+            if (!Directory.Exists(modsPath))
+                return [];
 
-            return [];
+            var results = new List<ModInfo>();
+
+            foreach (string jarPath in Directory.EnumerateFiles(modsPath, "*.jar"))
+            {
+                try
+                {
+                    using var archive = ZipFile.OpenRead(jarPath);
+
+                    var fabric = archive.GetEntry("fabric.mod.json");
+                    var quilt = archive.GetEntry("quilt.mod.json");
+                    var forge = archive.GetEntry("META-INF/neoforge.mods.toml")
+                        ?? archive.GetEntry("META-INF/mods.toml");
+
+                    List<ModInfo> mods = fabric != null
+                        ? ReadFabric(archive, fabric)
+                        : quilt != null
+                            ? ReadQuilt(archive, quilt)
+                            : forge != null
+                                ? ReadForge(archive, forge)
+                                : [];
+
+                    foreach (var mod in mods)
+                    {
+                        FindConfigFiles(mod, configPath);
+                        results.Add(mod);
+                    }
+                }
+                catch
+                {
+                    // Skip invalid or unreadable JAR files.
+                }
+            }
+
+            return results;
         }
 
         private static List<ModInfo> ReadFabric(ZipArchive archive, ZipArchiveEntry entry)
@@ -63,9 +108,6 @@ namespace DevoidSandbox.ModConfigManager
 
             var iconPath = GetJsonIconPath(root, "icon");
             var (data, width, height) = ReadIcon(archive, iconPath);
-
-            if (data == null)
-                return [];
 
             return
             [
@@ -105,9 +147,6 @@ namespace DevoidSandbox.ModConfigManager
             var iconPath = GetJsonIconPath(metadata, "icon");
             var (data, width, height) = ReadIcon(archive, iconPath);
 
-            if (data == null)
-                return [];
-
             return
             [
                 new ModInfo
@@ -137,7 +176,7 @@ namespace DevoidSandbox.ModConfigManager
 
             var results = new List<ModInfo>();
 
-            string loader = entry.FullName.Contains("neoforge")
+            string loader = entry.FullName.Contains("neoforge", StringComparison.OrdinalIgnoreCase)
                 ? "NeoForge"
                 : "Forge";
 
@@ -160,9 +199,6 @@ namespace DevoidSandbox.ModConfigManager
 
                 var (data, width, height) = ReadIcon(archive, iconValue?.ToString());
 
-                if (data == null)
-                    continue;
-
                 results.Add(new ModInfo
                 {
                     Id = id,
@@ -176,6 +212,144 @@ namespace DevoidSandbox.ModConfigManager
             }
 
             return results;
+        }
+
+        // CONFIG DISCOVERY
+
+        private static void FindConfigFiles(ModInfo mod, string configDirectory)
+        {
+            if (!Directory.Exists(configDirectory))
+                return;
+
+            string[] files;
+
+            try
+            {
+                files = Directory.GetFiles(configDirectory, "*", SearchOption.AllDirectories);
+            }
+            catch
+            {
+                return;
+            }
+
+            foreach (string file in files)
+            {
+                if (!SupportedConfigExtensions.Contains(Path.GetExtension(file)))
+                    continue;
+
+                string fileName = Path.GetFileNameWithoutExtension(file);
+
+                if (!TryMatchConfigName(fileName, mod, out string configType))
+                {
+                    // Also allow a config named after its mod inside a mod-specific folder.
+                    if (!IsInsideModFolder(file, configDirectory, mod))
+                        continue;
+
+                    if (!string.Equals(fileName, "config", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(fileName, "settings", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(fileName, "common", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(fileName, "client", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(fileName, "server", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    configType = ClassifyConfig(fileName, file);
+                }
+
+                switch (configType)
+                {
+                    case "Client":
+                        mod.ClientConfigPath ??= file;
+                        break;
+
+                    case "Server":
+                        mod.ServerConfigPath ??= file;
+                        break;
+
+                    default:
+                        mod.CommonConfigPath ??= file;
+                        break;
+                }
+            }
+        }
+
+        private static bool TryMatchConfigName(string fileName, ModInfo mod, out string configType)
+        {
+            configType = "Common";
+
+            if (MatchesIdentifier(fileName, mod.Id))
+                return true;
+
+            if (MatchesIdentifier(fileName, mod.Name))
+                return true;
+
+            foreach (string suffix in ClientSuffixes)
+            {
+                if (MatchesIdentifierWithSuffix(fileName, mod.Id, suffix) ||
+                    MatchesIdentifierWithSuffix(fileName, mod.Name, suffix))
+                {
+                    configType = "Client";
+                    return true;
+                }
+            }
+
+            foreach (string suffix in ServerSuffixes)
+            {
+                if (MatchesIdentifierWithSuffix(fileName, mod.Id, suffix) ||
+                    MatchesIdentifierWithSuffix(fileName, mod.Name, suffix))
+                {
+                    configType = "Server";
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool MatchesIdentifier(string fileName, string identifier)
+        {
+            return !string.IsNullOrWhiteSpace(identifier) &&
+                   string.Equals(fileName, identifier, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool MatchesIdentifierWithSuffix(string fileName, string identifier, string suffix)
+        {
+            return !string.IsNullOrWhiteSpace(identifier) &&
+                   fileName.Length == identifier.Length + suffix.Length &&
+                   fileName.StartsWith(identifier, StringComparison.OrdinalIgnoreCase) &&
+                   fileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsInsideModFolder(string file, string configDirectory, ModInfo mod)
+        {
+            string relativePath = Path.GetRelativePath(configDirectory, file);
+            string? directory = Path.GetDirectoryName(relativePath);
+
+            if (string.IsNullOrEmpty(directory))
+                return false;
+
+            foreach (string part in directory.Split(
+                Path.DirectorySeparatorChar,
+                Path.AltDirectorySeparatorChar))
+            {
+                if (MatchesIdentifier(part, mod.Id) ||
+                    MatchesIdentifier(part, mod.Name))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static string ClassifyConfig(string fileName, string filePath)
+        {
+            if (string.Equals(fileName, "client", StringComparison.OrdinalIgnoreCase) ||
+                filePath.Contains($"{Path.DirectorySeparatorChar}client{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+                return "Client";
+
+            if (string.Equals(fileName, "server", StringComparison.OrdinalIgnoreCase) ||
+                filePath.Contains($"{Path.DirectorySeparatorChar}server{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+                return "Server";
+
+            return "Common";
         }
 
         private static string? GetJsonString(JsonElement element, string property)
@@ -225,7 +399,9 @@ namespace DevoidSandbox.ModConfigManager
             return null;
         }
 
-        private static (byte[]? Data, int Width, int Height) ReadIcon(ZipArchive archive, string? iconPath)
+        private static (byte[]? Data, int Width, int Height) ReadIcon(
+            ZipArchive archive,
+            string? iconPath)
         {
             if (string.IsNullOrWhiteSpace(iconPath))
                 return (null, 0, 0);
@@ -265,7 +441,13 @@ namespace DevoidSandbox.ModConfigManager
                 int newWidth = Math.Max(1, (int)Math.Round(width * scale));
                 int newHeight = Math.Max(1, (int)Math.Round(height * scale));
 
-                byte[] resized = ResizeRgba(pixels, width, height, newWidth, newHeight);
+                byte[] resized = ResizeRgba(
+                    pixels,
+                    width,
+                    height,
+                    newWidth,
+                    newHeight
+                );
 
                 return (resized, newWidth, newHeight);
             }
@@ -275,7 +457,12 @@ namespace DevoidSandbox.ModConfigManager
             }
         }
 
-        private static byte[] ResizeRgba(byte[] source, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight)
+        private static byte[] ResizeRgba(
+            byte[] source,
+            int sourceWidth,
+            int sourceHeight,
+            int targetWidth,
+            int targetHeight)
         {
             var result = new byte[targetWidth * targetHeight * 4];
 
@@ -315,8 +502,11 @@ namespace DevoidSandbox.ModConfigManager
 
                     for (int c = 0; c < 4; c++)
                     {
-                        float top = source[p00 + c] * (1f - fx) + source[p10 + c] * fx;
-                        float bottom = source[p01 + c] * (1f - fx) + source[p11 + c] * fx;
+                        float top = source[p00 + c] * (1f - fx) +
+                                    source[p10 + c] * fx;
+
+                        float bottom = source[p01 + c] * (1f - fx) +
+                                       source[p11 + c] * fx;
 
                         result[output + c] = (byte)Math.Clamp(
                             (int)MathF.Round(top * (1f - fy) + bottom * fy),

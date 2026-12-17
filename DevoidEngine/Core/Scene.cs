@@ -52,6 +52,9 @@ namespace DevoidEngine.Core
 
         public void OnTreeExited()
         {
+            if (!inTree)
+                return;
+
             inTree = false;
             Root.TreeExited();
         }
@@ -87,6 +90,7 @@ namespace DevoidEngine.Core
 
             nodes.Add(nextId++, node);
             node.SetParent(Root, true);
+            node.Scene = this;
             OnNodeAdded?.Invoke(node);
 
             if (inTree)
@@ -103,11 +107,24 @@ namespace DevoidEngine.Core
 
         public void RemoveNode(Node node)
         {
+            if (node == Root)
+                throw new InvalidOperationException("Cannot remove the scene root.");
+
+            for (int i = node.Children.Count - 1; i >= 0; i--)
+            {
+                RemoveNode(node.Children[i]);
+            }
+
             if (!nodes.Remove(node.Handle))
+            {
                 return;
+            }
+
+            node.Destroy();
 
             OnNodeRemoved?.Invoke(node);
         }
+
         public void Tick(float dt)
         {
             if (!IsRunning)
@@ -145,7 +162,15 @@ namespace DevoidEngine.Core
         }
         public void Dispose()
         {
+            OnTreeExited();
+
+            for (int i = Root.Children.Count - 1; i >= 0; i--)
+            {
+                RemoveNode(Root.Children[i]);
+            }
+
             Root.Destroy();
+            nodes.Clear();
         }
     }
 }

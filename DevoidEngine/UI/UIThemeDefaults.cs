@@ -25,11 +25,15 @@ namespace DevoidEngine.UI
 
             theme.SetColor(StyleKeys.Background, "ColorRectNode", Colors.BlueprintBlue);
 
-            theme.SetStyleBox(StyleKeys.Normal, "UIButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(1f) });
-            theme.SetStyleBox(StyleKeys.Hover, "UIButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.82f, 0.82f, 0.82f, 1f) });
-            theme.SetStyleBox(StyleKeys.Pressed, "UIButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.7f, 0.7f, 0.7f, 1f) });
-
+            theme.SetStyleBox(StyleKeys.Normal, "ButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(1f) });
+            theme.SetStyleBox(StyleKeys.Hover, "ButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.82f, 0.82f, 0.82f, 1f) });
+            theme.SetStyleBox(StyleKeys.Pressed, "ButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.7f, 0.7f, 0.7f, 1f) });
+            theme.SetStyleBox(StyleKeys.Disabled, "ButtonNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.45f, 0.45f, 0.45f, 1f) });
             //
+            theme.SetStyleBox(StyleKeys.Normal, "CheckboxNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.7f, 0.7f, 0.7f, 1f) });
+            theme.SetStyleBox(StyleKeys.Hover, "CheckboxNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.82f, 0.82f, 0.82f, 1f) });
+            theme.SetStyleBox(StyleKeys.Pressed, "CheckboxNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.9f, 0.9f, 0.9f, 1f) });
+
 
 
             theme.SetColor(StyleKeys.FontColor, "Label", new Vector4(1, 1, 1, 1));
