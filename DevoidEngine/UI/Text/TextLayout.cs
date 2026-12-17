@@ -219,7 +219,6 @@ namespace DevoidEngine.UI.Text
             result.Height = lines.Count * font.LineHeight * scale;
             result.LineCount = lines.Count;
 
-            // Horizontal alignment
             for (int line = 0; line < result.LineCount; line++)
             {
                 int start = result.LineStarts[line];
@@ -242,7 +241,6 @@ namespace DevoidEngine.UI.Text
                 }
             }
 
-            // Vertical alignment
             float offsetY = settings.VerticalAlignment switch
             {
                 TextVerticalAlignment.Center => (settings.MaxHeight - result.Height) * 0.5f,
