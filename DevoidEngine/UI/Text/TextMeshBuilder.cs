@@ -1,4 +1,5 @@
 ﻿using DevoidEngine.Core;
+using DevoidGPU;
 using System.Numerics;
 
 namespace DevoidEngine.UI.Text
@@ -79,7 +80,8 @@ namespace DevoidEngine.UI.Text
                     null,
                     UVs,
                     null,
-                    Indices
+                    Indices,
+                    ResourceUsage.Dynamic
                 );
 
                 mesh.Surfaces = [surface];

@@ -10,16 +10,63 @@ namespace DevoidEngine.Rendering
     public class RenderWorld2D
     {
         private readonly List<UINode> uiRoots = [];
+
+        public UINode? FocusedNode => focusedNode;
         private UINode? hoveredNode;
         private UINode? pressedNode;
+        private UINode? focusedNode;
         private UINode? dragTarget;
         private bool mousePressed;
+        public void SetFocus(UINode? node)
+        {
+            if (focusedNode == node)
+                return;
 
+            if (node != null && !node.Visible)
+                return;
+
+            UINode? previous = focusedNode;
+            focusedNode = node;
+
+            if (previous != null)
+            {
+                previous.SetState(UIState.Focused, false);
+                previous.OnFocusExited();
+            }
+
+            if (focusedNode != null)
+            {
+                focusedNode.SetState(UIState.Focused, true);
+                focusedNode.OnFocusEntered();
+            }
+        }
+
+        public void ClearFocus()
+        {
+            SetFocus(null);
+        }
+
+        private void UpdateFocus(UINode? node)
+        {
+            if (node == null || !node.Focusable || !node.Visible)
+            {
+                ClearFocus();
+                return;
+            }
+
+            SetFocus(node);
+        }
 
         public bool HandleInput(ref InputEvent e, Vector2 mousePosition)
         {
             if (e.DeviceType != InputDeviceType.Mouse)
             {
+                if (focusedNode != null)
+                {
+                    focusedNode.DispatchUIInput(ref e);
+                    return e.Consumed;
+                }
+
                 for (int i = uiRoots.Count - 1; i >= 0; i--)
                 {
                     if (uiRoots[i].DispatchUIInput(ref e))
@@ -66,6 +113,21 @@ namespace DevoidEngine.Rendering
             if (isMouseButton && e.Value != 0f && !mousePressed)
             {
                 mousePressed = true;
+            }
+
+            if (isMouseButton && e.Value != 0f)
+            {
+                UINode? clickedNode = null;
+
+                for (int i = uiRoots.Count - 1; i >= 0; i--)
+                {
+                    clickedNode = FindHoveredNode(uiRoots[i], mousePosition);
+
+                    if (clickedNode != null)
+                        break;
+                }
+
+                UpdateFocus(clickedNode);
             }
 
             for (int i = uiRoots.Count - 1; i >= 0; i--)

@@ -10,7 +10,7 @@ namespace DevoidEngine.Core
 
         public BoundingBox LocalBounds { get; private set; }
         public VertexInfo VertexInfo { get; private set; } = Vertex.VertexInfo;
-
+        public ResourceUsage Usage { get; }
         private IndexBuffer? _ib;
         private VertexBuffer<Vertex>? _vb;
 
@@ -23,16 +23,18 @@ namespace DevoidEngine.Core
         public int VertexCount { get; private set; }
         public int IndexCount { get; private set; }
 
-        public MeshSurface()
+        public MeshSurface(ResourceUsage usage = ResourceUsage.Default)
         {
+            Usage = usage;
             Positions = [];
             Normals = [];
             UVs = [];
             Tangents = [];
         }
 
-        public MeshSurface(Vector3[] positions, Vector3[]? normals, Vector2[]? uvs, Vector4[]? tangents, uint[]? indices)
+        public MeshSurface(Vector3[] positions, Vector3[]? normals, Vector2[]? uvs, Vector4[]? tangents, uint[]? indices, ResourceUsage usage = ResourceUsage.Default)
         {
+            Usage = usage;
             Positions = positions;
             Normals = normals;
             UVs = uvs;
@@ -94,7 +96,7 @@ namespace DevoidEngine.Core
                     Engine.GraphicsDevice,
                     vertices.AsSpan(),
                     Vertex.VertexInfo,
-                    ResourceUsage.Default);
+                    Usage);
             }
             else
             {
@@ -108,7 +110,7 @@ namespace DevoidEngine.Core
                     _ib = new IndexBuffer(
                         Engine.GraphicsDevice,
                         Indices.AsSpan(),
-                        ResourceUsage.Default);
+                        Usage);
                 }
                 else
                 {

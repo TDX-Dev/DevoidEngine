@@ -294,6 +294,28 @@ namespace DevoidSandbox
                 property1Button.SetParent(property1);
                 //property1Button.Padding = Padding.GetAll(10);
             }
+
+            {
+                UIColorRectNode property1 = scene.CreateNode<UIColorRectNode>();
+                property1.SetParent(configListScrollContent);
+                property1.Layout.FlexGrowMain = 0;
+                property1.Layout.FlexGrowCross = 1;
+                property1.Padding = Padding.GetAll(10);
+                property1.Justify = JustifyContent.SpaceBetween;
+                property1.AddColorOverride(StyleKeys.Background, new(0.9f, 0.9f, 0.9f, 1));
+
+                UILabelNode property1Label = scene.CreateNode<UILabelNode>();
+                property1Label.SetParent(property1);
+                property1Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+                property1Label.AddColorOverride(StyleKeys.FontColor, Colors.Black);
+                property1Label.VerticalAlignment = TextVerticalAlignment.Center;
+                property1Label.Text = "Property 3";
+
+                UIInputFieldNode property1Button = scene.CreateNode<UIInputFieldNode>();
+                property1Button.SetParent(property1);
+                property1Button.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
+                //property1Button.Padding = Padding.GetAll(10);
+            }
         }
 
         private void OnFolderSelectPressed()

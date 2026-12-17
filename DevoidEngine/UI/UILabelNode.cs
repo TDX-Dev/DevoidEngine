@@ -1,6 +1,7 @@
 ﻿using DevoidEngine.InputSystem;
 using DevoidEngine.UI.Text;
 using DevoidEngine.UI.ThemeSystem;
+using DevoidEngine.Util;
 using System.Numerics;
 
 namespace DevoidEngine.UI
@@ -96,6 +97,7 @@ namespace DevoidEngine.UI
             if (font == null || string.IsNullOrEmpty(Text))
                 return;
 
+            DrawBorderRect(Rect, Colors.SandyBrown);
             DrawText(Text, Rect, font, fontSize, fontColor, HorizontalAlignment, VerticalAlignment, Overflow);
         }
     }

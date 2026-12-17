@@ -15,7 +15,7 @@ namespace DevoidEngine.UI
         public virtual string TypeName => "UINode";
 
         public UIMouseFilterMode MouseFilter { get; set; } = UIMouseFilterMode.Pass;
-
+        public bool Focusable { get; set; } = false;
         public UITheme? Theme
         {
             get => theme;
@@ -36,12 +36,8 @@ namespace DevoidEngine.UI
         }
         public UIState State;
 
-        internal LayoutDirtyFlags LayoutDirty =
-            LayoutDirtyFlags.Measure |
-            LayoutDirtyFlags.Arrange |
-            LayoutDirtyFlags.Children;
+        internal LayoutDirtyFlags LayoutDirty = LayoutDirtyFlags.Measure | LayoutDirtyFlags.Arrange | LayoutDirtyFlags.Children;
         public LayoutOptions Layout = new();
-
         public RootSizeMode RootMode = RootSizeMode.FillViewport;
         #region RENDERING_TRANSFORMS
 
@@ -414,6 +410,19 @@ namespace DevoidEngine.UI
         public virtual void OnMouseScrollEvent(ref InputEvent e) { }
         public virtual void OnMouseDragEvent(ref InputEvent e, Vector2 mousePosition) { }
         public virtual void OnStateChanged() { }
+        public virtual void OnFocusEntered() { }
+        public virtual void OnFocusExited() { }
+
+        public void GrabFocus()
+        {
+            GetViewport().World2D.SetFocus(this);
+        }
+
+        public void ReleaseFocus()
+        {
+            if (GetViewport().World2D.FocusedNode == this)
+                GetViewport().World2D.ClearFocus();
+        }
         private static bool RectContains(Rect rect, Vector2 point)
         {
             return point.X >= rect.Position.X &&
@@ -584,6 +593,9 @@ namespace DevoidEngine.UI
 
         protected override void OnTreeExited()
         {
+            if (registeredWorld?.FocusedNode == this)
+                registeredWorld.ClearFocus();
+
             registeredWorld?.UINodeRemove(this);
             registeredWorld = null;
 
