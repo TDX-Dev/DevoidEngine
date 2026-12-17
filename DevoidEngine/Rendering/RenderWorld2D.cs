@@ -19,7 +19,15 @@ namespace DevoidEngine.Rendering
         public bool HandleInput(ref InputEvent e, Vector2 mousePosition)
         {
             if (e.DeviceType != InputDeviceType.Mouse)
+            {
+                for (int i = uiRoots.Count - 1; i >= 0; i--)
+                {
+                    if (uiRoots[i].DispatchUIInput(ref e))
+                        return true;
+                }
+
                 return false;
+            }
 
             bool isMouseMotion =
                 e.EventType == InputEventType.Axis &&

@@ -14,7 +14,7 @@ namespace DevoidEngine.UI
         private bool disabled;
         private bool showIcon;
 
-        public readonly UITextureRectNode Icon;
+        public readonly UIPanelNode Icon;
         public readonly UILabelNode Label;
 
         public bool Disabled
@@ -63,7 +63,7 @@ namespace DevoidEngine.UI
             Justify = JustifyContent.Center;
             MouseFilter = UIMouseFilterMode.Stop;
 
-            Icon = new UITextureRectNode
+            Icon = new UIPanelNode
             {
                 Layout =
                 {

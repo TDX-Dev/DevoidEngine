@@ -2,7 +2,7 @@
 
 namespace DevoidEngine.UI
 {
-    public class UITextureRectNode : UINode
+    public class UIPanelNode : UINode
     {
         public override string TypeName => "TextureRectNode";
 

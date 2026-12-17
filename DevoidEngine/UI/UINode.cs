@@ -251,6 +251,21 @@ namespace DevoidEngine.UI
             Vector3 local = Vector3.Transform(new Vector3(viewportPosition, 0f), inverseGlobalTransform);
             return new Vector2(local.X, local.Y);
         }
+        internal bool DispatchUIInput(ref InputEvent e)
+        {
+            if (!Visible)
+                return false;
+
+            for (int i = UIChildren.Count - 1; i >= 0; i--)
+            {
+                if (UIChildren[i].DispatchUIInput(ref e))
+                    return true;
+            }
+
+            OnUIInput(ref e);
+
+            return e.Consumed;
+        }
         internal UIMouseDispatchResult DispatchMouseInput(ref InputEvent e, Vector2 mousePosition)
         {
             if (!Visible)
@@ -390,7 +405,6 @@ namespace DevoidEngine.UI
             }
         }
         public virtual void OnUIInput(ref InputEvent e) { }
-        public virtual void OnUITextInput() { }
         public virtual void OnMouseMotionEvent(ref InputEvent e, Vector2 mousePosition) { }
         public virtual void OnMouseDownEvent(ref InputEvent e, Vector2 mousePosition) { }
         public virtual void OnMouseUpEvent(ref InputEvent e) { }
