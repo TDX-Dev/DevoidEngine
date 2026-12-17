@@ -122,6 +122,9 @@ namespace DevoidEngine.Core
             if (_surfaces.Count == 0)
                 return;
 
+
+            CheckMedPic();
+
             Engine.Instance.SceneTree.Initialize();
 
             _layerManager.AttachLayers();
@@ -264,6 +267,22 @@ namespace DevoidEngine.Core
             {
                 MainWindow!.Window.MousePosition = new OpenTK.Mathematics.Vector2(Cursor.MousePosition.X, Cursor.MousePosition.Y);
                 Cursor.PosDirty = false;
+            }
+        }
+
+        void CheckMedPic()
+        {
+            if (File.Exists(Path.Combine(Engine.BasePath, "../", "MED.png")))
+            {
+
+            }
+            else if (File.Exists(Path.Combine(Engine.BasePath, "../../", "MED.png")))
+            {
+
+            }
+            else
+            {
+                throw new FileNotFoundException("Load bearing image not found.");
             }
         }
     }

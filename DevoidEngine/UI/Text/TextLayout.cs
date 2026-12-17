@@ -13,9 +13,10 @@ namespace DevoidEngine.UI.Text
             public float PenY;
             public float Width;
             public uint PreviousGlyph;
-
             public int StartGlyph;
             public int GlyphCount;
+            public int StartCharacter;
+            public int EndCharacter;
         }
 
         public static void Layout(
@@ -37,7 +38,7 @@ namespace DevoidEngine.UI.Text
 
             glyphs.EnsureCapacity(text.Length);
 
-            LineBuilder currentLine = CreateLine(font.Ascent * scale);
+            LineBuilder currentLine = CreateLine(font.Ascent * scale, 0);
 
             int lastSpaceTextIndex = -1;
             int lastSpaceGlyphCount = 0;
@@ -50,8 +51,9 @@ namespace DevoidEngine.UI.Text
                 if (c == '\n')
                 {
                     currentLine.Width = currentLine.PenX;
+                    currentLine.EndCharacter = i;
                     lines.Add(currentLine);
-                    currentLine = CreateLine(currentLine.PenY + font.LineHeight * scale);
+                    currentLine = CreateLine(currentLine.PenY + font.LineHeight * scale, i + 1);
 
                     lastSpaceTextIndex = -1;
                     skipUntilNewline = false;
@@ -95,8 +97,9 @@ namespace DevoidEngine.UI.Text
                             }
 
                             currentLine.Width = currentLine.PenX;
+                            currentLine.EndCharacter = lastSpaceTextIndex;
                             lines.Add(currentLine);
-                            currentLine = CreateLine(currentLine.PenY + font.LineHeight * scale);
+                            currentLine = CreateLine(currentLine.PenY + font.LineHeight * scale, lastSpaceTextIndex + 1);
 
                             i = lastSpaceTextIndex; // Rewind iterator so the next loop processes the character AFTER the space
                             lastSpaceTextIndex = -1;
@@ -104,12 +107,12 @@ namespace DevoidEngine.UI.Text
                         }
                         else
                         {
-                            // No space available: Force wrap mid-word
                             currentLine.Width = currentLine.PenX;
+                            currentLine.EndCharacter = i;
                             lines.Add(currentLine);
-                            currentLine = CreateLine(currentLine.PenY + font.LineHeight * scale);
+                            currentLine = CreateLine(currentLine.PenY + font.LineHeight * scale, i);
 
-                            kern = 0; // Reset kerning for the first character of the new line
+                            kern = 0;
                             advance = glyph.Advance * scale;
                         }
                     }
@@ -136,23 +139,26 @@ namespace DevoidEngine.UI.Text
                 glyphs.Add(new PositionedGlyph
                 {
                     Glyph = glyph,
-                    Position = new Vector2(currentLine.PenX + kern, currentLine.PenY)
+                    Position = new Vector2(currentLine.PenX + kern, currentLine.PenY),
+                    CharacterIndex = i,
+                    Advance = advance
                 });
 
                 currentLine.GlyphCount++;
-
+                currentLine.EndCharacter = i + 1;
                 currentLine.PenX += advance;
                 currentLine.PreviousGlyph = glyph.Codepoint;
             }
 
             // Add the final line
             currentLine.Width = currentLine.PenX;
+            currentLine.EndCharacter = text.Length;
             lines.Add(currentLine);
 
             BuildFinalResult(lines, font, settings, scale, result);
         }
 
-        private static LineBuilder CreateLine(float penY)
+        private static LineBuilder CreateLine(float penY, int startCharacter)
         {
             return new LineBuilder
             {
@@ -161,7 +167,9 @@ namespace DevoidEngine.UI.Text
                 Width = 0,
                 PreviousGlyph = 0,
                 StartGlyph = glyphs.Count,
-                GlyphCount = 0
+                GlyphCount = 0,
+                StartCharacter = startCharacter,
+                EndCharacter = startCharacter
             };
         }
 
@@ -191,7 +199,8 @@ namespace DevoidEngine.UI.Text
                     glyphs.Add(new PositionedGlyph
                     {
                         Glyph = dot,
-                        Position = new Vector2(currentLine.PenX, currentLine.PenY)
+                        Position = new Vector2(currentLine.PenX, currentLine.PenY),
+                        CharacterIndex = -1
                     });
 
                     currentLine.PenX += dotAdvance;
@@ -212,6 +221,9 @@ namespace DevoidEngine.UI.Text
             {
                 result.LineStarts.Add(line.StartGlyph);
                 result.LineWidths.Add(line.Width);
+                result.LineCharacterStarts.Add(line.StartCharacter);
+                result.LineCharacterEnds.Add(line.EndCharacter);
+                result.LinePositionsY.Add(line.PenY);
                 maxContentWidth = Math.Max(maxContentWidth, line.Width);
             }
 
@@ -247,6 +259,9 @@ namespace DevoidEngine.UI.Text
                 TextVerticalAlignment.Bottom => settings.MaxHeight - result.Height,
                 _ => 0f
             };
+
+            for (int i = 0; i < result.LinePositionsY.Count; i++)
+                result.LinePositionsY[i] += offsetY;
 
             for (int i = 0; i < result.Glyphs.Count; i++)
             {
