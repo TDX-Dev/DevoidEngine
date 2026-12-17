@@ -1,4 +1,6 @@
-﻿using OpenTK.Windowing.GraphicsLibraryFramework;
+﻿
+using OpenTK.Windowing.GraphicsLibraryFramework;
+using System.Diagnostics;
 
 namespace DevoidEngine.InputSystem.InputDevices
 {
@@ -7,7 +9,12 @@ namespace DevoidEngine.InputSystem.InputDevices
         private readonly KeyboardState _state;
         private readonly Keys[] _keys;
         private readonly HashSet<Keys> _previous;
+        private readonly Dictionary<Keys, long> _nextRepeatTime = [];
+
         private uint _deviceId = 0;
+
+        public float InitialRepeatDelay = 0.5f;
+        public float RepeatInterval = 0.03f;
 
         public KeyboardInputHandler(KeyboardState state)
         {
@@ -29,6 +36,8 @@ namespace DevoidEngine.InputSystem.InputDevices
 
         public override void Update(InputBackend backend)
         {
+            long now = Stopwatch.GetTimestamp();
+
             foreach (Keys key in _keys)
             {
                 if (key == InputDevices.Keys.Unknown)
@@ -36,36 +45,56 @@ namespace DevoidEngine.InputSystem.InputDevices
 
                 var okey = (OpenTK.Windowing.GraphicsLibraryFramework.Keys)key;
                 bool isDown = _state.IsKeyDown(okey);
-
                 bool wasDown = _previous.Contains(key);
 
                 if (isDown && !wasDown)
                 {
-                    backend.Emit(new InputEvent
-                    {
-                        DeviceId = _deviceId,
-                        DeviceType = InputDeviceType.Keyboard,
-                        ControlKind = ControlKind.Button,
-                        Control = (ushort)key,
-                        Value = 1f
-                    });
+                    // Initial key press.
+                    EmitKeyEvent(backend, key, 1f);
 
                     _previous.Add(key);
+
+                    // Schedule the first repeat.
+                    _nextRepeatTime[key] = now + ToTimestampTicks(InitialRepeatDelay);
+                }
+                else if (isDown && wasDown)
+                {
+                    // Key is being held.
+                    if (_nextRepeatTime.TryGetValue(key, out long nextRepeat) && now >= nextRepeat)
+                    {
+                        EmitKeyEvent(backend, key, 1f);
+
+                        // Schedule the next repeat.
+                        _nextRepeatTime[key] = now + ToTimestampTicks(RepeatInterval);
+                    }
                 }
                 else if (!isDown && wasDown)
                 {
-                    backend.Emit(new InputEvent
-                    {
-                        DeviceId = _deviceId,
-                        DeviceType = InputDeviceType.Keyboard,
-                        ControlKind = ControlKind.Button,
-                        Control = (ushort)key,
-                        Value = 0f
-                    });
+                    // Key released.
+                    EmitKeyEvent(backend, key, 0f);
 
                     _previous.Remove(key);
+                    _nextRepeatTime.Remove(key);
                 }
             }
+        }
+
+        private void EmitKeyEvent(InputBackend backend, Keys key, float value)
+        {
+            backend.Emit(new InputEvent
+            {
+                DeviceId = _deviceId,
+                DeviceType = InputDeviceType.Keyboard,
+                EventType = InputEventType.Button,
+                ControlKind = ControlKind.Button,
+                Control = (ushort)key,
+                Value = value
+            });
+        }
+
+        private static long ToTimestampTicks(float seconds)
+        {
+            return (long)(Stopwatch.Frequency * Math.Max(0f, seconds));
         }
     }
 }

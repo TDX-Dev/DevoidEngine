@@ -9,6 +9,6 @@
         Focused = 1 << 2,
         Editing = 1 << 3,
         Disabled = 1 << 4,
-        Active = 1 << 5
+        Active = 1 << 5,
     }
 }

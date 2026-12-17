@@ -34,7 +34,8 @@ namespace DevoidEngine.UI
             theme.SetStyleBox(StyleKeys.Hover, "CheckboxNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.82f, 0.82f, 0.82f, 1f) });
             theme.SetStyleBox(StyleKeys.Pressed, "CheckboxNode", new StyleBoxFlat() { BackgroundColor = new Vector4(0.9f, 0.9f, 0.9f, 1f) });
             //
-            theme.SetStyleBox(StyleKeys.Normal, "InputFieldNode", new StyleBoxFlat() { BackgroundColor = Colors.DarkGrayInput, BorderWidth = 2, BorderColor = Colors.White });
+            theme.SetStyleBox(StyleKeys.Normal, "InputFieldNode", new StyleBoxFlat() { BackgroundColor = Colors.DarkGrayInput, BorderWidth = 2, BorderColor = Colors.Black });
+            theme.SetStyleBox(StyleKeys.Focused, "InputFieldNode", new StyleBoxFlat() { BackgroundColor = Colors.DarkGrayInput * 0.8f, BorderWidth = 2, BorderColor = Colors.Black });
 
 
             theme.SetColor(StyleKeys.FontColor, "Label", new Vector4(1, 1, 1, 1));

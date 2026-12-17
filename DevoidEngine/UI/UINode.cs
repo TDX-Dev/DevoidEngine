@@ -490,7 +490,13 @@ namespace DevoidEngine.UI
 
             if ((State & UIState.Active) != 0)
             {
-                var s = GetStyleBox(StyleKeys.Disabled);
+                var s = GetStyleBox(StyleKeys.Active);
+                if (s != null) return s;
+            }
+
+            if ((State & UIState.Focused) != 0)
+            {
+                var s = GetStyleBox(StyleKeys.Focused);
                 if (s != null) return s;
             }
 

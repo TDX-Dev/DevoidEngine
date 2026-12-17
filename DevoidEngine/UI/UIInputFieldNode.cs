@@ -1,4 +1,5 @@
-﻿using DevoidEngine.InputSystem;
+﻿
+using DevoidEngine.InputSystem;
 using DevoidEngine.InputSystem.InputDevices;
 using DevoidEngine.UI.Text;
 using DevoidEngine.UI.ThemeSystem.Styleboxes;
@@ -12,13 +13,26 @@ namespace DevoidEngine.UI
         public readonly UILabelNode Label;
 
         private bool isFocused;
+        private string _text = string.Empty;
+        private int caretIndex;
+
+        public string Text
+        {
+            get => _text;
+            set
+            {
+                _text = value ?? string.Empty;
+                caretIndex = Math.Clamp(caretIndex, 0, _text.Length);
+                Label.Text = _text;
+                QueueCanvasItemRedraw();
+            }
+        }
 
         public UIInputFieldNode()
         {
             Focusable = true;
             MouseFilter = UIMouseFilterMode.Stop;
             ClipContents = true;
-            MinSize = new(25);
 
             Label = new UILabelNode
             {
@@ -29,10 +43,12 @@ namespace DevoidEngine.UI
                 },
                 HorizontalAlignment = TextHorizontalAlignment.Left,
                 VerticalAlignment = TextVerticalAlignment.Center,
-                Text = "Input Field",
-                MouseFilter = UIMouseFilterMode.Pass,
-                //Overflow = TextOverflow.Wrap
+                Text = string.Empty,
+                MouseFilter = UIMouseFilterMode.Pass
             };
+
+            MinSize = new(0, 40);
+
             HeightMode = SizeMode.FitContent;
             Padding = Padding.GetAll(10);
 
@@ -42,16 +58,18 @@ namespace DevoidEngine.UI
         public override void OnFocusEntered()
         {
             isFocused = true;
+            QueueCanvasItemRedraw();
         }
 
         public override void OnFocusExited()
         {
             isFocused = false;
+            QueueCanvasItemRedraw();
         }
 
         public override void OnUIInput(ref InputEvent e)
         {
-            if (e.DeviceType != InputDeviceType.Keyboard || !isFocused)
+            if (!isFocused || e.DeviceType != InputDeviceType.Keyboard)
                 return;
 
             // Character input is separate from keyboard key presses.
@@ -59,86 +77,50 @@ namespace DevoidEngine.UI
             {
                 if (!char.IsControl(e.Character))
                 {
-                    Label.Text = Label.Text + e.Character.ToString();
+                    _text = _text.Insert(caretIndex, e.Character.ToString());
+                    caretIndex++;
+                    Label.Text = _text;
+                    QueueCanvasItemRedraw();
                 }
 
                 e.Consumed = true;
                 return;
             }
 
-            if (e.EventType != InputEventType.Button ||
-                e.ControlType != InputValueType.Bool)
+            if (e.EventType != InputEventType.Button || e.ControlType != InputValueType.Float)
                 return;
 
-            Keys key = (Keys)e.Control;
             bool pressed = e.Value != 0f;
 
-            // Track modifiers on both press and release.
-            //switch (key)
-            //{
-            //    case Keys.LeftControl:
-            //    case Keys.RightControl:
-            //        controlPressed = pressed;
-            //        e.Consumed = true;
-            //        return;
-
-            //    case Keys.LeftShift:
-            //    case Keys.RightShift:
-            //        shiftPressed = pressed;
-            //        e.Consumed = true;
-            //        return;
-            //}
-
+            // Only handle key presses, not releases.
             if (!pressed)
                 return;
 
-            //switch (key)
-            //{
-            //    case Keys.A when controlPressed:
-            //        SelectAll();
-            //        break;
+            Keys key = (Keys)e.Control;
 
-            //    case Keys.Left:
-            //        MoveCaret(-1, shiftPressed);
-            //        break;
+            switch (key)
+            {
+                case Keys.Backspace:
+                    Backspace();
+                    break;
 
-            //    case Keys.Right:
-            //        MoveCaret(1, shiftPressed);
-            //        break;
+                default:
+                    return;
+            }
 
-            //    case Keys.Home:
-            //        SetCaret(0, shiftPressed);
-            //        break;
-
-            //    case Keys.End:
-            //        SetCaret(_text.Length, shiftPressed);
-            //        break;
-
-            //    case Keys.Backspace:
-            //        if (!ReadOnly)
-            //            Backspace();
-            //        break;
-
-            //    case Keys.Delete:
-            //        if (!ReadOnly)
-            //            Delete();
-            //        break;
-
-            //    case Keys.Enter:
-            //    case Keys.KpEnter:
-            //        Submitted?.Invoke(_text);
-            //        break;
-
-            //    case Keys.Escape:
-            //        ReleaseFocus();
-            //        break;
-
-            //    default:
-            //        return;
-            //}
-
-            QueueCanvasItemRedraw();
             e.Consumed = true;
+        }
+
+        private void Backspace()
+        {
+            if (caretIndex <= 0)
+                return;
+
+            _text = _text.Remove(caretIndex - 1, 1);
+            caretIndex--;
+
+            Label.Text = _text;
+            QueueCanvasItemRedraw();
         }
 
         public override void Draw()

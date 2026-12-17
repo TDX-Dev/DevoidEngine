@@ -310,7 +310,6 @@ namespace DevoidSandbox
                 property1Label.AddColorOverride(StyleKeys.FontColor, Colors.Black);
                 property1Label.VerticalAlignment = TextVerticalAlignment.Center;
                 property1Label.Text = "Property 3";
-                property1Label.MinSize = new(100, 50);
 
                 UIInputFieldNode property1Button = scene.CreateNode<UIInputFieldNode>();
                 property1Button.SetParent(property1);
@@ -350,6 +349,7 @@ namespace DevoidSandbox
                 UIButtonNode scrollContainerButton = scene.CreateNode<UIButtonNode>();
                 scrollContainerButton.Layout.FlexGrowCross = 1;
                 scrollContainerButton.Layout.FlexGrowMain = 0;
+                scrollContainerButton.Justify = JustifyContent.Start;
                 scrollContainerButton.Text = mod.Name;
                 scrollContainerButton.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
                 scrollContainerButton.Label.HorizontalAlignment = TextHorizontalAlignment.Left;

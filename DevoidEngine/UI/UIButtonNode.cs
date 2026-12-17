@@ -59,7 +59,7 @@ namespace DevoidEngine.UI
 
         public UIButtonNode()
         {
-            Align = AlignItems.Stretch;
+            Align = AlignItems.Center;
             Justify = JustifyContent.Center;
             MouseFilter = UIMouseFilterMode.Stop;
 

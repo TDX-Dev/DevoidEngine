@@ -20,5 +20,6 @@
         public const string Editing = "editing";
         public const string Disabled = "disabled";
         public const string Active = "active";
+        public const string Focused = "focused";
     }
 }
