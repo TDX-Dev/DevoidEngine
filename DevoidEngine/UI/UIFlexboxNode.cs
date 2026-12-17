@@ -14,6 +14,10 @@ namespace DevoidEngine.UI
             public float CrossSize;
         }
 
+        private readonly List<FlexLine> measuredLines = [];
+        private readonly List<Vector2> measuredSizes = [];
+        private readonly List<float> measuredMainSizes = [];
+
         public FlexDirection Direction = FlexDirection.Row;
         public JustifyContent Justify = JustifyContent.Start;
         public AlignItems Align = AlignItems.Stretch;
@@ -30,24 +34,37 @@ namespace DevoidEngine.UI
                 Math.Max(0f, availableSize.Y - Padding.Vertical)
             );
 
+            List<UINode> children = GetLayoutChildren();
+            int count = children.Count;
+
+            measuredLines.Clear();
+            measuredSizes.Clear();
+            measuredMainSizes.Clear();
+
+            if (count == 0)
+                return Vector2.Max(
+                    PreferredSize,
+                    new Vector2(Padding.Horizontal, Padding.Vertical)
+                );
+
+            measuredSizes.Capacity = Math.Max(measuredSizes.Capacity, count);
+            measuredMainSizes.Capacity = Math.Max(measuredMainSizes.Capacity, count);
+
             float availableMain = FlexboxTools.Main(innerAvailableSize, Direction);
             bool constrainedMain = availableMain > 0f;
 
-            float maxLineMain = 0f;
-            float totalCross = 0f;
+            // First pass: intrinsic measurement.
 
-            float currentLineMain = 0f;
-            float currentLineCross = 0f;
-            int currentLineCount = 0;
-
-            List<UINode> children = GetLayoutChildren();
-
-            foreach (UINode child in children)
+            for (int i = 0; i < count; i++)
             {
-                Vector2 childSize = child.Measure(innerAvailableSize);
+                UINode child = children[i];
+                Vector2 size = child.Measure(innerAvailableSize);
+
+                measuredSizes.Add(size);
+
                 float basis = child.Layout.FlexBasis > 0f
                     ? child.Layout.FlexBasis
-                    : FlexboxTools.Main(childSize, Direction);
+                    : FlexboxTools.Main(size, Direction);
 
                 float mainSize = Math.Clamp(
                     basis,
@@ -55,52 +72,47 @@ namespace DevoidEngine.UI
                     GetMaxMain(child)
                 );
 
-                float crossSize = FlexboxTools.Cross(childSize, Direction);
+                measuredMainSizes.Add(mainSize);
+            }
 
-                float needed = mainSize + (currentLineCount > 0 ? Gap : 0f);
+            if (Wrap == FlexWrap.NoWrap)
+            {
+                ResolveSingleLineMeasurement(children, innerAvailableSize);
+            }
+            else
+            {
+                ResolveWrappedMeasurement(children, innerAvailableSize, constrainedMain);
+            }
 
-                if (Wrap == FlexWrap.Wrap &&
-                    constrainedMain &&
-                    currentLineCount > 0 &&
-                    currentLineMain + needed > availableMain)
+            float contentMain = 0f;
+            float contentCross = 0f;
+
+            if (Wrap == FlexWrap.NoWrap)
+            {
+                for (int i = 0; i < count; i++)
                 {
-                    maxLineMain = Math.Max(maxLineMain, currentLineMain);
+                    contentMain += measuredMainSizes[i];
 
-                    if (totalCross > 0f)
-                        totalCross += Gap;
-
-                    totalCross += currentLineCross;
-
-                    currentLineMain = 0f;
-                    currentLineCross = 0f;
-                    currentLineCount = 0;
+                    contentCross = Math.Max(
+                        contentCross,
+                        FlexboxTools.Cross(measuredSizes[i], Direction)
+                    );
                 }
 
-                if (currentLineCount > 0)
-                    currentLineMain += Gap;
-
-                currentLineMain += mainSize;
-                currentLineCross = Math.Max(currentLineCross, crossSize);
-                currentLineCount++;
+                contentMain += Gap * Math.Max(0, count - 1);
             }
-
-            if (currentLineCount > 0)
+            else
             {
-                maxLineMain = Math.Max(maxLineMain, currentLineMain);
+                foreach (FlexLine line in measuredLines)
+                {
+                    contentMain = Math.Max(contentMain, line.MainSize);
 
-                if (Wrap == FlexWrap.Wrap && totalCross > 0f)
-                    totalCross += Gap;
+                    if (contentCross > 0f)
+                        contentCross += Gap;
 
-                totalCross += currentLineCross;
+                    contentCross += line.CrossSize;
+                }
             }
-
-            float contentMain = Wrap == FlexWrap.Wrap
-                ? maxLineMain
-                : currentLineMain;
-
-            float contentCross = Wrap == FlexWrap.Wrap
-                ? totalCross
-                : currentLineCross;
 
             Vector2 contentSize = FlexboxTools.FromMainCross(
                 contentMain,
@@ -108,28 +120,287 @@ namespace DevoidEngine.UI
                 Direction
             );
 
-            Vector2 contentDesiredSize = new(
+            Vector2 desiredSize = new(
                 contentSize.X + Padding.Horizontal,
                 contentSize.Y + Padding.Vertical
             );
 
-            return Vector2.Max(PreferredSize, contentDesiredSize);
+            return Vector2.Max(PreferredSize, desiredSize);
+        }
+
+        private void ResolveSingleLineMeasurement(
+            List<UINode> children,
+            Vector2 availableSize)
+        {
+            int count = children.Count;
+
+            float containerMain = FlexboxTools.Main(availableSize, Direction);
+            float totalGap = Gap * Math.Max(0, count - 1);
+            float remainingSpace = containerMain - totalGap;
+
+            Span<bool> frozen = count <= 64
+                ? stackalloc bool[count]
+                : new bool[count];
+
+            // FLEX BASES
+
+            for (int i = 0; i < count; i++)
+            {
+                UINode child = children[i];
+
+                float basis = measuredMainSizes[i];
+
+                remainingSpace -= basis;
+
+                frozen[i] =
+                    FlexboxTools.IsFitContent(Direction, child, true) ||
+                    child.Layout.FlexGrowMain <= 0f;
+            }
+
+            // FLEX GROW
+
+            while (remainingSpace > 0.0001f)
+            {
+                float totalGrow = 0f;
+
+                for (int i = 0; i < count; i++)
+                {
+                    if (!frozen[i])
+                        totalGrow += children[i].Layout.FlexGrowMain;
+                }
+
+                if (totalGrow <= 0f)
+                    break;
+
+                bool anyClamped = false;
+
+                for (int i = 0; i < count; i++)
+                {
+                    if (frozen[i])
+                        continue;
+
+                    UINode child = children[i];
+
+                    float delta = remainingSpace *
+                        (child.Layout.FlexGrowMain / totalGrow);
+
+                    float proposed = measuredMainSizes[i] + delta;
+
+                    float clamped = Math.Clamp(
+                        proposed,
+                        FlexboxTools.Main(child.MinSize, Direction),
+                        GetMaxMain(child)
+                    );
+
+                    if (Math.Abs(proposed - clamped) > 0.0001f)
+                    {
+                        remainingSpace -= clamped - measuredMainSizes[i];
+                        measuredMainSizes[i] = clamped;
+                        frozen[i] = true;
+                        anyClamped = true;
+                    }
+                }
+
+                if (!anyClamped)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (frozen[i])
+                            continue;
+
+                        measuredMainSizes[i] += remainingSpace *
+                            (children[i].Layout.FlexGrowMain / totalGrow);
+                    }
+
+                    remainingSpace = 0f;
+                }
+            }
+
+            // FLEX SHRINK
+
+            if (remainingSpace < -0.0001f)
+            {
+                Span<bool> shrinkFrozen = count <= 64
+                    ? stackalloc bool[count]
+                    : new bool[count];
+
+                for (int i = 0; i < count; i++)
+                {
+                    shrinkFrozen[i] =
+                        FlexboxTools.IsFitContent(Direction, children[i], true);
+                }
+
+                while (remainingSpace < -0.0001f)
+                {
+                    float totalWeight = 0f;
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (!shrinkFrozen[i])
+                            totalWeight += measuredMainSizes[i];
+                    }
+
+                    if (totalWeight <= 0f)
+                        break;
+
+                    bool anyClamped = false;
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (shrinkFrozen[i])
+                            continue;
+
+                        UINode child = children[i];
+
+                        float delta = remainingSpace *
+                            (measuredMainSizes[i] / totalWeight);
+
+                        float proposed = measuredMainSizes[i] + delta;
+
+                        float clamped = Math.Max(
+                            proposed,
+                            FlexboxTools.Main(child.MinSize, Direction)
+                        );
+
+                        if (Math.Abs(proposed - clamped) > 0.0001f)
+                        {
+                            remainingSpace -= clamped - measuredMainSizes[i];
+                            measuredMainSizes[i] = clamped;
+                            shrinkFrozen[i] = true;
+                            anyClamped = true;
+                        }
+                    }
+
+                    if (!anyClamped)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (shrinkFrozen[i])
+                                continue;
+
+                            measuredMainSizes[i] += remainingSpace *
+                                (measuredMainSizes[i] / totalWeight);
+                        }
+
+                        remainingSpace = 0f;
+                    }
+                }
+            }
+
+            // SECOND MEASUREMENT PASS
+
+            for (int i = 0; i < count; i++)
+            {
+                UINode child = children[i];
+
+                Vector2 constraint = FlexboxTools.FromMainCross(
+                    measuredMainSizes[i],
+                    FlexboxTools.Cross(availableSize, Direction),
+                    Direction
+                );
+
+                measuredSizes[i] = child.Measure(constraint);
+            }
+        }
+
+        private void ResolveWrappedMeasurement(
+            List<UINode> children,
+            Vector2 availableSize,
+            bool constrainedMain)
+        {
+            int count = children.Count;
+            float containerMain = FlexboxTools.Main(availableSize, Direction);
+
+            // Build lines using intrinsic main-axis sizes.
+
+            float lineMain = 0f;
+            int lineStart = 0;
+            int lineCount = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                float mainSize = measuredMainSizes[i];
+                float needed = mainSize + (lineCount > 0 ? Gap : 0f);
+
+                if (constrainedMain &&
+                    lineCount > 0 &&
+                    lineMain + needed > containerMain)
+                {
+                    measuredLines.Add(new FlexLine
+                    {
+                        StartIndex = lineStart,
+                        Count = lineCount,
+                        MainSize = lineMain
+                    });
+
+                    lineStart = i;
+                    lineMain = 0f;
+                    lineCount = 0;
+                }
+
+                if (lineCount > 0)
+                    lineMain += Gap;
+
+                lineMain += mainSize;
+                lineCount++;
+            }
+
+            if (lineCount > 0)
+            {
+                measuredLines.Add(new FlexLine
+                {
+                    StartIndex = lineStart,
+                    Count = lineCount,
+                    MainSize = lineMain
+                });
+            }
+
+            // Measure children again with their actual line constraints.
+
+            for (int lineIndex = 0; lineIndex < measuredLines.Count; lineIndex++)
+            {
+                FlexLine line = measuredLines[lineIndex];
+                float lineCross = 0f;
+
+                for (int i = 0; i < line.Count; i++)
+                {
+                    int index = line.StartIndex + i;
+                    UINode child = children[index];
+
+                    Vector2 constraint = FlexboxTools.FromMainCross(
+                        measuredMainSizes[index],
+                        FlexboxTools.Cross(availableSize, Direction),
+                        Direction
+                    );
+
+                    measuredSizes[index] = child.Measure(constraint);
+
+                    float crossSize = Math.Clamp(
+                        FlexboxTools.Cross(measuredSizes[index], Direction),
+                        FlexboxTools.Cross(child.MinSize, Direction),
+                        GetMaxCross(child)
+                    );
+
+                    lineCross = Math.Max(lineCross, crossSize);
+                }
+
+                line.CrossSize = lineCross;
+                measuredLines[lineIndex] = line;
+            }
         }
 
         // ARRANGE
 
         public override void ArrangeCore()
         {
-            Rect finalRect = Rect;
-
             Vector2 contentPosition = new(
-                finalRect.Position.X + Padding.Left,
-                finalRect.Position.Y + Padding.Top
+                Rect.Position.X + Padding.Left,
+                Rect.Position.Y + Padding.Top
             );
 
             Vector2 contentSize = new(
-                Math.Max(0f, finalRect.Size.X - Padding.Horizontal),
-                Math.Max(0f, finalRect.Size.Y - Padding.Vertical)
+                Math.Max(0f, Rect.Size.X - Padding.Horizontal),
+                Math.Max(0f, Rect.Size.Y - Padding.Vertical)
             );
 
             if (Wrap == FlexWrap.NoWrap)
@@ -140,17 +411,15 @@ namespace DevoidEngine.UI
             ArrangeNonParticipating(contentPosition);
         }
 
-        // WRAPPED ARRANGEMENT
-
         private void ArrangeWrapped(Vector2 contentPosition, Vector2 contentSize)
         {
-            float containerMain = FlexboxTools.Main(contentSize, Direction);
-
             List<UINode> children = GetLayoutChildren();
             int count = children.Count;
 
             if (count == 0)
                 return;
+
+            float containerMain = FlexboxTools.Main(contentSize, Direction);
 
             Span<float> mainSizes = count <= 64
                 ? stackalloc float[count]
@@ -160,17 +429,20 @@ namespace DevoidEngine.UI
                 ? stackalloc float[count]
                 : new float[count];
 
-            // Resolve sizes from previously measured desired sizes.
+            List<FlexLine> lines = [];
+
+            float lineMain = 0f;
+            float lineCross = 0f;
+            int lineStart = 0;
+            int lineCount = 0;
 
             for (int i = 0; i < count; i++)
             {
                 UINode child = children[i];
 
-                float basis = FlexboxTools.IsFitContent(Direction, child, true)
-                    ? FlexboxTools.Main(child.DesiredSize, Direction)
-                    : child.Layout.FlexBasis > 0f
-                        ? child.Layout.FlexBasis
-                        : FlexboxTools.Main(child.DesiredSize, Direction);
+                float basis = child.Layout.FlexBasis > 0f
+                    ? child.Layout.FlexBasis
+                    : FlexboxTools.Main(child.DesiredSize, Direction);
 
                 mainSizes[i] = Math.Clamp(
                     basis,
@@ -183,19 +455,7 @@ namespace DevoidEngine.UI
                     FlexboxTools.Cross(child.MinSize, Direction),
                     GetMaxCross(child)
                 );
-            }
 
-            // Build lines.
-
-            List<FlexLine> lines = [];
-
-            float lineMain = 0f;
-            float lineCross = 0f;
-            int lineStart = 0;
-            int lineCount = 0;
-
-            for (int i = 0; i < count; i++)
-            {
                 float needed = mainSizes[i] + (lineCount > 0 ? Gap : 0f);
 
                 if (lineCount > 0 && lineMain + needed > containerMain)
@@ -233,8 +493,6 @@ namespace DevoidEngine.UI
                 });
             }
 
-            // Arrange lines.
-
             float crossCursor = 0f;
 
             foreach (FlexLine line in lines)
@@ -247,14 +505,14 @@ namespace DevoidEngine.UI
                     UINode child = children[index];
 
                     float mainSize = mainSizes[index];
-
                     float crossSize;
 
                     if (FlexboxTools.IsFitContent(Direction, child, false))
                     {
                         crossSize = crossSizes[index];
                     }
-                    else if (Align == AlignItems.Stretch || child.Layout.FlexGrowCross > 0f)
+                    else if (Align == AlignItems.Stretch ||
+                             child.Layout.FlexGrowCross > 0f)
                     {
                         crossSize = line.CrossSize;
                     }
@@ -286,17 +544,13 @@ namespace DevoidEngine.UI
                         Direction
                     );
 
-
                     child.Arrange(new Rect(position, size));
-
                     cursor += mainSize + Gap;
                 }
 
                 crossCursor += line.CrossSize + Gap;
             }
         }
-
-        // SINGLE LINE ARRANGEMENT
 
         private void ArrangeSingleLine(Vector2 contentPosition, Vector2 contentSize)
         {
@@ -309,9 +563,6 @@ namespace DevoidEngine.UI
             float containerMain = FlexboxTools.Main(contentSize, Direction);
             float containerCross = FlexboxTools.Cross(contentSize, Direction);
 
-            float totalGap = Math.Max(0f, Gap * (count - 1));
-            float remainingSpace = containerMain - totalGap;
-
             Span<float> mainSizes = count <= 64
                 ? stackalloc float[count]
                 : new float[count];
@@ -320,34 +571,28 @@ namespace DevoidEngine.UI
                 ? stackalloc bool[count]
                 : new bool[count];
 
-            // Initialize flex bases.
+            float remainingSpace = containerMain - Gap * (count - 1);
 
             for (int i = 0; i < count; i++)
             {
                 UINode child = children[i];
 
-                float basis = FlexboxTools.IsFitContent(Direction, child, true)
-                    ? FlexboxTools.Main(child.DesiredSize, Direction)
-                    : child.Layout.FlexBasis > 0f
-                        ? child.Layout.FlexBasis
-                        : FlexboxTools.Main(child.DesiredSize, Direction);
+                float basis = child.Layout.FlexBasis > 0f
+                    ? child.Layout.FlexBasis
+                    : FlexboxTools.Main(child.DesiredSize, Direction);
 
-                float minSize = FlexboxTools.Main(child.MinSize, Direction);
-                float maxSize = GetMaxMain(child);
+                mainSizes[i] = Math.Clamp(
+                    basis,
+                    FlexboxTools.Main(child.MinSize, Direction),
+                    GetMaxMain(child)
+                );
 
-                float intrinsic = Math.Clamp(basis, minSize, maxSize);
+                remainingSpace -= mainSizes[i];
 
-                mainSizes[i] = intrinsic;
-                remainingSpace -= intrinsic;
-
-                if (FlexboxTools.IsFitContent(Direction, child, true) ||
-                    child.Layout.FlexGrowMain <= 0f)
-                {
-                    frozen[i] = true;
-                }
+                frozen[i] =
+                    FlexboxTools.IsFitContent(Direction, child, true) ||
+                    child.Layout.FlexGrowMain <= 0f;
             }
-
-            // FLEX GROW
 
             while (remainingSpace > 0.0001f)
             {
@@ -362,7 +607,7 @@ namespace DevoidEngine.UI
                 if (totalGrow <= 0f)
                     break;
 
-                bool anyClamped = false;
+                bool clampedAny = false;
 
                 for (int i = 0; i < count; i++)
                 {
@@ -371,10 +616,8 @@ namespace DevoidEngine.UI
 
                     UINode child = children[i];
 
-                    float grow = child.Layout.FlexGrowMain;
-                    float delta = remainingSpace * (grow / totalGrow);
-
-                    float proposed = mainSizes[i] + delta;
+                    float proposed = mainSizes[i] +
+                        remainingSpace * child.Layout.FlexGrowMain / totalGrow;
 
                     float clamped = Math.Clamp(
                         proposed,
@@ -387,27 +630,22 @@ namespace DevoidEngine.UI
                         remainingSpace -= clamped - mainSizes[i];
                         mainSizes[i] = clamped;
                         frozen[i] = true;
-                        anyClamped = true;
+                        clampedAny = true;
                     }
                 }
 
-                if (!anyClamped)
+                if (!clampedAny)
                 {
                     for (int i = 0; i < count; i++)
                     {
-                        if (frozen[i])
-                            continue;
-
-                        float grow = children[i].Layout.FlexGrowMain;
-                        mainSizes[i] += remainingSpace * (grow / totalGrow);
+                        if (!frozen[i])
+                            mainSizes[i] += remainingSpace *
+                                children[i].Layout.FlexGrowMain / totalGrow;
                     }
 
                     remainingSpace = 0f;
-                    break;
                 }
             }
-
-            // FLEX SHRINK
 
             if (remainingSpace < -0.0001f)
             {
@@ -416,10 +654,11 @@ namespace DevoidEngine.UI
                     : new bool[count];
 
                 for (int i = 0; i < count; i++)
-                {
-                    shrinkFrozen[i] =
-                        FlexboxTools.IsFitContent(Direction, children[i], true);
-                }
+                    shrinkFrozen[i] = FlexboxTools.IsFitContent(
+                        Direction,
+                        children[i],
+                        true
+                    );
 
                 while (remainingSpace < -0.0001f)
                 {
@@ -434,7 +673,7 @@ namespace DevoidEngine.UI
                     if (totalWeight <= 0f)
                         break;
 
-                    bool anyClamped = false;
+                    bool clampedAny = false;
 
                     for (int i = 0; i < count; i++)
                     {
@@ -443,10 +682,8 @@ namespace DevoidEngine.UI
 
                         UINode child = children[i];
 
-                        float weight = mainSizes[i];
-                        float delta = remainingSpace * (weight / totalWeight);
-
-                        float proposed = mainSizes[i] + delta;
+                        float proposed = mainSizes[i] +
+                            remainingSpace * mainSizes[i] / totalWeight;
 
                         float clamped = Math.Max(
                             proposed,
@@ -458,74 +695,55 @@ namespace DevoidEngine.UI
                             remainingSpace -= clamped - mainSizes[i];
                             mainSizes[i] = clamped;
                             shrinkFrozen[i] = true;
-                            anyClamped = true;
+                            clampedAny = true;
                         }
                     }
 
-                    if (!anyClamped)
+                    if (!clampedAny)
                     {
                         for (int i = 0; i < count; i++)
                         {
-                            if (shrinkFrozen[i])
-                                continue;
-
-                            float weight = mainSizes[i];
-                            mainSizes[i] += remainingSpace * (weight / totalWeight);
+                            if (!shrinkFrozen[i])
+                                mainSizes[i] += remainingSpace *
+                                    mainSizes[i] / totalWeight;
                         }
 
                         remainingSpace = 0f;
-                        break;
                     }
                 }
             }
 
-            // JUSTIFICATION
-
-            float usedMain = totalGap;
+            float usedMain = Gap * (count - 1);
 
             for (int i = 0; i < count; i++)
                 usedMain += mainSizes[i];
 
-            float freeSpace = Math.Max(0f, containerMain - usedMain);
-
             FlexboxTools.ComputeJustify(
                 Justify,
-                freeSpace,
+                Math.Max(0f, containerMain - usedMain),
                 count,
                 Gap,
                 out float cursor,
                 out float gap
             );
 
-            // FINAL CHILD RECTANGLES
-
             for (int i = 0; i < count; i++)
             {
                 UINode child = children[i];
 
-                float mainSize = mainSizes[i];
-
-                float crossSize;
-
-                if (FlexboxTools.IsFitContent(Direction, child, false))
-                {
-                    crossSize = FlexboxTools.Cross(
-                        child.DesiredSize,
-                        Direction
-                    );
-                }
-                else if (Align == AlignItems.Stretch ||
-                         child.Layout.FlexGrowCross > 0f)
-                {
-                    crossSize = containerCross;
-                }
-                else
-                {
-                    crossSize = Math.Min(
-                        FlexboxTools.Cross(child.DesiredSize, Direction),
-                        containerCross
-                    );
-                }
+                float crossSize = FlexboxTools.IsFitContent(
+                    Direction,
+                    child,
+                    false
+                )
+                    ? FlexboxTools.Cross(child.DesiredSize, Direction)
+                    : Align == AlignItems.Stretch ||
+                      child.Layout.FlexGrowCross > 0f
+                        ? containerCross
+                        : Math.Min(
+                            FlexboxTools.Cross(child.DesiredSize, Direction),
+                            containerCross
+                        );
 
                 crossSize = Math.Clamp(
                     crossSize,
@@ -540,7 +758,7 @@ namespace DevoidEngine.UI
                 );
 
                 Vector2 size = FlexboxTools.FromMainCross(
-                    mainSize,
+                    mainSizes[i],
                     crossSize,
                     Direction
                 );
@@ -553,8 +771,7 @@ namespace DevoidEngine.UI
                     );
 
                 child.Arrange(new Rect(position, size));
-
-                cursor += mainSize + gap;
+                cursor += mainSizes[i] + gap;
             }
         }
 

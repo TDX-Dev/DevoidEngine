@@ -310,6 +310,7 @@ namespace DevoidSandbox
                 property1Label.AddColorOverride(StyleKeys.FontColor, Colors.Black);
                 property1Label.VerticalAlignment = TextVerticalAlignment.Center;
                 property1Label.Text = "Property 3";
+                property1Label.MinSize = new(100, 50);
 
                 UIInputFieldNode property1Button = scene.CreateNode<UIInputFieldNode>();
                 property1Button.SetParent(property1);

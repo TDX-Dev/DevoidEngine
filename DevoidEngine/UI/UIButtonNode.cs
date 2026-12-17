@@ -76,8 +76,8 @@ namespace DevoidEngine.UI
             {
                 Layout =
                 {
-                    FlexGrowCross = 1,
-                    FlexGrowMain = 1
+                    FlexGrowCross = 0,
+                    FlexGrowMain = 0
                 },
                 HorizontalAlignment = TextHorizontalAlignment.Center,
                 VerticalAlignment = TextVerticalAlignment.Center,

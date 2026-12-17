@@ -17,6 +17,7 @@ namespace DevoidEngine.UI
         {
             Focusable = true;
             MouseFilter = UIMouseFilterMode.Stop;
+            ClipContents = true;
             MinSize = new(25);
 
             Label = new UILabelNode
@@ -24,15 +25,15 @@ namespace DevoidEngine.UI
                 Layout =
                 {
                     FlexGrowCross = 1,
-                    FlexGrowMain = 1
+                    FlexGrowMain = 0
                 },
-                HorizontalAlignment = TextHorizontalAlignment.Center,
+                HorizontalAlignment = TextHorizontalAlignment.Left,
                 VerticalAlignment = TextVerticalAlignment.Center,
                 Text = "Input Field",
                 MouseFilter = UIMouseFilterMode.Pass,
                 //Overflow = TextOverflow.Wrap
             };
-
+            HeightMode = SizeMode.FitContent;
             Padding = Padding.GetAll(10);
 
             AddInternalUIChild(Label);
