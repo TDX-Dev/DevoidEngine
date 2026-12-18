@@ -9,7 +9,6 @@ using DevoidEngine.Util;
 using DevoidGPU;
 using DevoidSandbox.ModConfigManager;
 using NativeFileDialogSharp;
-using System.Numerics;
 
 namespace DevoidSandbox
 {
@@ -317,36 +316,6 @@ namespace DevoidSandbox
                 property1Button.SetParent(property1);
                 property1Button.Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
                 //property1Button.Padding = Padding.GetAll(10);
-            }
-
-            {
-                UIColorRectNode property1 = scene.CreateNode<UIColorRectNode>();
-                property1.SetParent(configListScrollContent);
-                property1.Layout.FlexGrowMain = 0;
-                property1.Layout.FlexGrowCross = 1;
-                property1.Padding = Padding.GetAll(10);
-                property1.Justify = JustifyContent.SpaceBetween;
-                property1.AddColorOverride(StyleKeys.Background, new(0.9f, 0.9f, 0.9f, 1));
-
-                UILabelNode property1Label = scene.CreateNode<UILabelNode>();
-                property1Label.SetParent(property1);
-                property1Label.AddFontSizeOverride(StyleKeys.FontSize, 16);
-                property1Label.AddColorOverride(StyleKeys.FontColor, Colors.Black);
-                property1Label.VerticalAlignment = TextVerticalAlignment.Center;
-                property1Label.Text = "Property 3";
-
-                var imageData = TextureHelper.LoadRGBA8("D:/MED.png");
-                Texture medTexture = Texture.Create2D(imageData.Width, imageData.Height, TextureFormat.RGBA8UNorm, TextureUsage.ShaderResource);
-                medTexture.GPU.Update(imageData.Data);
-
-                UIPanelNode uIPanelNode = scene.CreateNode<UIPanelNode>();
-                uIPanelNode.AddStyleBoxOverride(StyleKeys.Normal, new StyleBoxTexture() { Texture = medTexture });
-                uIPanelNode.Layout.FlexGrowMain = 0;
-                uIPanelNode.Layout.FlexGrowCross = 0;
-                uIPanelNode.MaxSize = new Vector2(428f, 493f) * 0.5f;
-                uIPanelNode.MinSize = new Vector2(428f, 493f) * 0.5f;
-
-                uIPanelNode.SetParent(property1);
             }
         }
 
