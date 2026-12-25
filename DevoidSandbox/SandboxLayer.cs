@@ -157,6 +157,8 @@ namespace DevoidSandbox
             //    node2.PreferredSize = new(50, 50);
             //}
 
+            // Merry Christmas
+
             Application.MainWindow.OnResize += OnMainWindowResize;
             Engine.Instance.SceneTree.RootViewport.Resize(Application.MainWindow.Window.ClientSize.X, Application.MainWindow.Window.ClientSize.Y);
         }
